@@ -1,12 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## 0.1.4 — 2026-12-27
 
 ### Added
 
 - Option **Wait for the first section** (`hold_paint`, off by default): the browser paints only once the first
   section's HTML has arrived (`<link rel="expect" blocking="render">`). It removes an intermittent layout shift on
-  pages with galleries that also happens without this plugin. Browsers without support are expected to ignore it.
+  pages with galleries that also happens without this plugin. Firefox 159 ignores it.
 
 ### Changed
 

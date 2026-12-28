@@ -12,7 +12,7 @@ use EdgePerf\Html;
  * shrinks when the others arrive (perf-lab 2026-12-24: CLS 0.116 → 0.001, first paint about 60 ms later).
  *
  * `<link rel="expect" blocking="render">` releases the paint when the *start tag* of its target is parsed, so
- * the target is the second section: everything before it is complete by then. Browsers without support ignore it.
+ * the target is the second section: everything before it is complete by then. Firefox 159 ignores it (tested).
  */
 final class HoldFirstPaint
 {
