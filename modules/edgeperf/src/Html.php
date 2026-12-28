@@ -10,6 +10,12 @@ final class Html
     /** The theme stylesheet link (`theme.css`, `theme.1.css`, `theme.1.rtl.css`): group 1 = URL up to `.css`, group 2 = query string. */
     public const THEME_CSS_LINK = '/<link\b[^>]*\shref="([^"]*\/css\/theme(?:\.\d+)?(?:\.rtl)?\.css)(\?[^"]*)?"[^>]*>/i';
 
+    /** A tag with the class `uk-section`, never inside scripts or comments (those are skipped whole). */
+    private const SECTION = '#(?:<script\b.*?</script>|<!--.*?-->)(*SKIP)(*FAIL)|<[a-z][a-z0-9-]*\b[^>]*\sclass="(?:[^"]*\s)?uk-section(?:\s[^"]*)?"[^>]*>#is';
+
+    /** Elements without a closing tag: they never change the nesting depth. */
+    private const VOID = ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'];
+
     /** URL path of the page's theme stylesheet, or null when the page links none. */
     public static function themeCssPath(string $html): ?string
     {
@@ -42,6 +48,55 @@ final class Html
         }
 
         return implode('', $parts);
+    }
+
+    /**
+     * Opening tags of the builder sections in #tm-main, in page order, with their offsets.
+     *
+     * @return list<array{0: string, 1: int}>
+     */
+    public static function mainSections(string $html): array
+    {
+        $main = strpos($html, ' id="tm-main"');
+        if ($main === false || !preg_match_all(self::SECTION, $html, $sections, PREG_OFFSET_CAPTURE, $main)) {
+            return [];
+        }
+
+        return $sections[0];
+    }
+
+    /**
+     * Opening tags of the direct children of the element whose opening tag ends at $from, with their
+     * offsets, and the offset of that element's closing tag; null when it does not close inside $html.
+     *
+     * @return array{tags: list<array{0: string, 1: int}>, end: int}|null
+     */
+    public static function children(string $html, int $from): ?array
+    {
+        $depth = 0;
+        $tags = [];
+        $offset = $from;
+        while (preg_match('/<script\b.*?<\/script>|<!--.*?-->|<(\/?)([a-z][a-z0-9-]*)\b[^>]*>/is', $html, $t, PREG_OFFSET_CAPTURE, $offset)) {
+            $offset = $t[0][1] + strlen($t[0][0]);
+            if (!isset($t[2])) {
+                continue; // script or comment
+            }
+            if ($t[1][0] === '/') {
+                if ($depth === 0) {
+                    return ['tags' => $tags, 'end' => $t[0][1]];
+                }
+                $depth--;
+                continue;
+            }
+            if ($depth === 0) {
+                $tags[] = [$t[0][0], $t[0][1]];
+            }
+            if (!in_array(strtolower($t[2][0]), self::VOID, true) && !str_ends_with($t[0][0], '/>')) {
+                $depth++;
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -67,6 +67,10 @@ bandwidth contention, not CSS size.
 | `[uk-height-viewport]` | no height | HTML: `min-height` (or `height` with `property: height`) = `100vh` − `var(--edgeperf-offset)` (offset-top) − `offset-bottom` (number = vh, `Npx`); `expand` / selector offsets skipped |
 | `[uk-cover]` in an un-initialised `[uk-sticky]` | covers the viewport | CSS `position:relative` on the sticky parent until `.uk-sticky` |
 
+Opt-in, not layout: with `hold_slideshow`, slides 2+ get `loading="LAZY"` (browsers read it as lazy, UIkit's
+`[loading="lazy"]` does not match) and a small inline script cancels `beforeitemhide` until the first image has loaded.
+Evidence: `docs/results/2026-12-28-hold-slideshow.md`.
+
 Every CSS rule switches itself off once UIkit initialises; UIkit's own inline styles override the HTML ones.
 
 ## 5. Security and privacy

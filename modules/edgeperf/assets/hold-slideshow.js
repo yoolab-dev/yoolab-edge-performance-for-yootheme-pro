@@ -1,0 +1,45 @@
+/* Edge Performance slideshow hold (MIT). Until a held slideshow's first image has loaded: autoplay does not
+ * advance, and the images of the other slides stay native-lazy (loading="LAZY", see HoldSlideshow.php). Ends
+ * early on a failed image, a visitor's click, key or drag, and after 15 s. */
+(function () {
+    function hold(root) {
+        var list = root.querySelector('.uk-slideshow-items');
+        var img = list && list.querySelector('img');
+        if (!img) return;
+        var held = true;
+
+        function release(byVisitor) {
+            if (!held) return;
+            held = false;
+            var slides = list.children;
+            var box = root.getBoundingClientRect();
+            var inView = box.width > 0 && box.bottom > 0 && box.top < window.innerHeight;
+            for (var i = 0; i < slides.length; i++) {
+                // Out of view, UIkit has not asked for the neighbours yet: it finds them again by loading="lazy".
+                var next = inView && (i === 1 || i === slides.length - 1);
+                slides[i].querySelectorAll('[loading="LAZY"]').forEach(function (el) {
+                    if (next) el.removeAttribute('loading'); else el.setAttribute('loading', 'lazy');
+                });
+            }
+            // A full interval for the first slide, counted from the moment its image is there.
+            var kit = window.UIkit;
+            var show = !byVisitor && kit && kit.getComponent && kit.getComponent(root, 'slideshow');
+            if (show && show.autoplay && show.startAutoplay && !document.hidden) show.startAutoplay();
+        }
+        function done() { release(false); }
+        function visitor() { release(true); }
+
+        // UIkit asks before it leaves a slide; a drag does not wait for the answer.
+        root.addEventListener('beforeitemhide', function (e) {
+            if (!held || e.target.parentNode !== list) return;
+            if (e.detail && e.detail[0] && e.detail[0].dragging) visitor(); else e.preventDefault();
+        });
+        document.addEventListener('click', visitor, true);
+        root.addEventListener('keydown', visitor, true);
+        img.addEventListener('load', done);
+        img.addEventListener('error', done);
+        setTimeout(done, 15000);
+        if (img.complete) done();
+    }
+    document.querySelectorAll('[data-edgeperf-hold]').forEach(hold);
+})();

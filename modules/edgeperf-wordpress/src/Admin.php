@@ -69,6 +69,7 @@ final class Admin
             'font_fallback' => [$s->fontFallback, 'Size-matched fallback fonts', 'While web fonts load, text uses Arial scaled to the same size, so the swap moves nothing. Serves a copy of theme.css from uploads/edgeperf.'],
             'font_preload' => [$s->fontPreload, 'Preload fonts', 'Helps some sites and slows others (it competes with the LCP image). Measure before enabling.'],
             'hold_paint' => [$s->holdPaint, 'Wait for the first section', 'The browser paints only once the first section has fully arrived, so galleries do not resize while loading. The first paint comes slightly later, more so on slow connections. Measure before enabling.'],
+            'hold_slideshow' => [$s->holdSlideshow, 'Slideshow waits for its first image', 'In a slideshow at the top of the page, the other slides and the autoplay wait until the first image has loaded, so it appears sooner. Clicking, dragging or using the keyboard ends the wait.'],
         ];
         $flag = $_GET['edgeperf'] ?? '';
         $notice = ['saved' => 'Settings saved.', 'reset' => 'Learned data cleared; pages will be measured again.'][is_string($flag) ? $flag : ''] ?? null;

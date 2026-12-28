@@ -61,9 +61,6 @@ final class PreinitLayout
         return (bool) preg_match('/\suk-height-viewport="[^"]*offset-top:\s*true/i', $html);
     }
 
-    /** Elements without a closing tag: they never change the nesting depth. */
-    private const VOID = ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'];
-
     /** @var array{grid: int, grid_stack: int, slideshow: int, height_viewport: int} */
     public array $stats = ['grid' => 0, 'grid_stack' => 0, 'slideshow' => 0, 'height_viewport' => 0];
 
@@ -117,8 +114,8 @@ final class PreinitLayout
                 || !preg_match('/^[a-z][a-z0-9-]*$/', $marginClass) || !preg_match('/^[a-z][a-z0-9-]*$/', $firstClass)) {
                 continue;
             }
-            $items = self::childTags($html, $offset);
-            if ($items === null || count($items) < 2) {
+            $items = Html::children($html, $offset)['tags'] ?? [];
+            if (count($items) < 2) {
                 continue;
             }
             // The builder repeats the grid's own visibility class on every column (uk-visible@s on both):
@@ -142,41 +139,6 @@ final class PreinitLayout
         }
 
         return $html;
-    }
-
-    /**
-     * Opening tags of the direct children of the element whose opening tag ends at $from, with their
-     * offsets; null when the element does not close inside $html (it spans a script, or is malformed).
-     *
-     * @return list<array{0: string, 1: int}>|null
-     */
-    private static function childTags(string $html, int $from): ?array
-    {
-        $depth = 0;
-        $items = [];
-        $offset = $from;
-        while (preg_match('/<!--.*?-->|<(\/?)([a-z][a-z0-9-]*)\b[^>]*>/is', $html, $t, PREG_OFFSET_CAPTURE, $offset)) {
-            $offset = $t[0][1] + strlen($t[0][0]);
-            if (!isset($t[2])) {
-                continue; // comment
-            }
-            $name = strtolower($t[2][0]);
-            if ($t[1][0] === '/') {
-                if ($depth === 0) {
-                    return $items;
-                }
-                $depth--;
-                continue;
-            }
-            if ($depth === 0) {
-                $items[] = [$t[0][0], $t[0][1]];
-            }
-            if (!in_array($name, self::VOID, true) && !str_ends_with($t[0][0], '/>')) {
-                $depth++;
-            }
-        }
-
-        return null;
     }
 
     /** @return list<string> */

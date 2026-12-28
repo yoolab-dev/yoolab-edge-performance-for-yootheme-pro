@@ -10,7 +10,7 @@ final class SettingsStore
     public const OPTION = 'edgeperf_settings';
 
     /** Admin form field → Settings::fromArray key. */
-    public const KEYS = ['defer', 'lcp', 'beacon', 'font_fallback', 'font_preload', 'hold_paint'];
+    public const KEYS = ['defer', 'lcp', 'beacon', 'font_fallback', 'font_preload', 'hold_paint', 'hold_slideshow'];
 
     /** @return array<string, bool> */
     public function load(): array
