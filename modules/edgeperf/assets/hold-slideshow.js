@@ -27,6 +27,11 @@
             if (show && show.autoplay && show.startAutoplay && !document.hidden) show.startAutoplay();
         }
         function done() { release(false); }
+        // A lazy-load plugin may show an inline placeholder first (the URL waits in data-src): not the image yet.
+        function loaded() {
+            var waiting = /^data:/.test(img.currentSrc || img.src) && Object.keys(img.dataset).some(function (k) { return /src/i.test(k); });
+            if (!waiting) done();
+        }
         function visitor() { release(true); }
 
         // UIkit asks before it leaves a slide; a drag does not wait for the answer.
@@ -36,10 +41,10 @@
         });
         document.addEventListener('click', visitor, true);
         root.addEventListener('keydown', visitor, true);
-        img.addEventListener('load', done);
+        img.addEventListener('load', loaded);
         img.addEventListener('error', done);
         setTimeout(done, 15000);
-        if (img.complete) done();
+        if (img.complete) loaded();
     }
     document.querySelectorAll('[data-edgeperf-hold]').forEach(hold);
 })();

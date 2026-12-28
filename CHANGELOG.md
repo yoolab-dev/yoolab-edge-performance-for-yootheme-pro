@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.6 — 2026-12-28
+
+### Fixed
+
+- **Slideshow waits for its first image** together with a lazy-load plugin (seen with LiteSpeed Cache): the plugin's
+  placeholder counted as the first image, so the wait ended at once. The slideshow's images are now marked
+  `data-no-lazy="1"`, and the script no longer takes a placeholder for the image.
+
 ## 0.1.5 — 2026-12-28
 
 ### Added
