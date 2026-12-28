@@ -228,8 +228,9 @@ final class Profile
         if ($report->lcp !== null) {
             $entries = $this->pages[$report->path] ?? [];
             $current = $entries[$report->viewport] ?? null;
-            $fresh = $current !== null && $now - $current['t'] <= intdiv(self::STALE_AFTER, 2);
-            if (!$fresh) {
+            // Another image has to wait until browsers are asked again; the same one renews the entry earlier.
+            $settled = $current !== null && $current['lcp'] === $report->lcp ? intdiv(self::STALE_AFTER, 2) : self::STALE_AFTER;
+            if ($current === null || $now - $current['t'] > $settled) {
                 $entries[$report->viewport] = ['lcp' => $report->lcp, 't' => $now];
                 unset($this->pages[$report->path]); // re-insert last: insertion order = recency
                 $this->pages[$report->path] = $entries;

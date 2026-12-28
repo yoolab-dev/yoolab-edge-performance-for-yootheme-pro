@@ -16,9 +16,20 @@ describe('forged reports', function () {
         $p->record($report(['lcp' => 'hero.webp']), 0);
 
         expect($p->record($report(['lcp' => 'forged.webp']), 60))->toBeFalse()
+            ->and($p->record($report(['lcp' => 'forged.webp']), Profile::STALE_AFTER))->toBeFalse()
             ->and($p->lcp('/', 'd'))->toBe('hero.webp')
             ->and($p->record($report(['lcp' => 'new-hero.webp']), Profile::STALE_AFTER + 1))->toBeTrue()
             ->and($p->lcp('/', 'd'))->toBe('new-hero.webp');
+    });
+
+    it('may confirm the same LCP image halfway, which renews it', function () use ($report) {
+        $p = Profile::empty();
+        $p->record($report(['lcp' => 'hero.webp']), 0);
+        $half = intdiv(Profile::STALE_AFTER, 2);
+
+        expect($p->record($report(['lcp' => 'hero.webp']), $half))->toBeFalse()
+            ->and($p->record($report(['lcp' => 'hero.webp']), $half + 1))->toBeTrue()
+            ->and($p->record($report(['lcp' => 'forged.webp']), Profile::STALE_AFTER + 1))->toBeFalse();
     });
 
     it('cannot move a settled header offset', function () use ($report) {

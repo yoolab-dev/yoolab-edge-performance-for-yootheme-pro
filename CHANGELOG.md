@@ -12,8 +12,8 @@
 
 - Anyone can send a measurement, because visitors are anonymous. A forged one could replace what the plugin had
   already learned (a page's main image, the header height, the fonts) and make the cache plugin drop that page again
-  and again. Learned values now stay until they are due to be measured again, after 30 days; "reset" on the settings
-  page still clears them at once.
+  and again. Learned values now stay until they are due to be measured again, after 30 days (the header height is
+  measured once); "reset" on the settings page still clears them at once: use it after changing the header.
 
 ## 0.1.6 — 2026-12-28
 

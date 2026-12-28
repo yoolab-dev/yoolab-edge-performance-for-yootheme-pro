@@ -19,7 +19,7 @@ unless you ask otherwise.
 - **Poisoning:** forged reports can at worst change where lazy-loading starts, the fallback font metrics
   (limits below) or the first-paint header offset (damped by a median of 5; UIkit rewrites the same inline style on init). They cannot inject
   markup: stored values are validated and escaped on output. What is already learned stays until it is due to be
-  measured again (30 days): a report cannot replace a page's LCP image, move a header offset with 5 samples or push
+  measured again (30 days; the header offset is measured once): a report cannot replace a page's LCP image, move a header offset with 5 samples or push
   out a font. Whoever reports first on a page still sets its hint: *Reset learned data* clears it.
 - **Cache purges:** a stored report can purge one cached page (each page at most once per 10 minutes), or
   all pages at most once per 10 minutes, so forged reports cannot turn the cache off. Report paths are
