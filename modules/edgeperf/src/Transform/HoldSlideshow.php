@@ -16,6 +16,9 @@ use EdgePerf\InlineScript;
  * the attribute's value in any case. `loading="LAZY"` therefore stays lazy in the browser, and a hidden slide
  * downloads nothing, until assets/hold-slideshow.js releases it. The URLs stay in the HTML. Should UIkit ever
  * match it, the slides just load as early as they do without this option.
+ *
+ * Every image of a held slideshow opts out of lazy-load plugins (`data-no-lazy`): they swap the URL for a
+ * placeholder that is "loaded" at once, which ended the hold (LiteSpeed Cache 7.9.5, 2026-12-28).
  */
 final class HoldSlideshow
 {
@@ -24,7 +27,7 @@ final class HoldSlideshow
 
     private const ITEMS = '/<[a-z][a-z0-9-]*\b[^>]*\sclass="(?:[^"]*\s)?uk-slideshow-items(?:\s[^"]*)?"[^>]*>/i';
 
-    /** What LcpImages writes on the measured LCP image. */
+    /** Loading hints of YOOtheme and of LcpImages. */
     private const HINTS = '/\s(?:loading|fetchpriority|data-no-lazy)="[^"]*"/i';
 
     public int $held = 0;
@@ -85,22 +88,27 @@ final class HoldSlideshow
         $hinted = false;
         $others = Html::outsideScripts($others, static function (string $chunk) use (&$hinted): string {
             return (string) preg_replace_callback('/<(?:img|iframe)\b[^>]*>/i', static function (array $m) use (&$hinted): string {
-                $hint = preg_match('/\sfetchpriority="high"/i', $m[0]) === 1;
-                $hinted = $hinted || $hint;
-                $new = (string) preg_replace($hint ? self::HINTS : '/\s(?:loading|fetchpriority)="[^"]*"/i', '', $m[0]);
+                $hinted = $hinted || preg_match('/\sfetchpriority="high"/i', $m[0]) === 1;
 
-                return (string) preg_replace('/^<(img|iframe)\b/i', '<$1 loading="LAZY"', $new, 1);
+                return self::mark($m[0], 'loading="LAZY" data-no-lazy="1"');
             }, $chunk);
         });
-        if ($hinted) {
-            // On a slow visit the second slide can be the measured LCP; with the hold, the first one is.
-            $img = (string) preg_replace(self::HINTS, '', $media[0]);
-            $img = (string) preg_replace('/^<img\b/i', '<img fetchpriority="high" loading="eager" data-no-lazy="1"', $img, 1);
-            $slide = substr_replace($slide, $img, (int) strpos($slide, $media[0]), strlen($media[0]));
-        }
+        // On a slow visit the second slide can be the measured LCP; with the hold, the first one is.
+        $img = match (true) {
+            $hinted => self::mark($media[0], 'fetchpriority="high" loading="eager" data-no-lazy="1"'),
+            stripos($media[0], ' data-no-lazy=') === false => (string) preg_replace('/^<img\b/i', '<img data-no-lazy="1"', $media[0], 1),
+            default => $media[0],
+        };
+        $slide = substr_replace($slide, $img, (int) strpos($slide, $media[0]), strlen($media[0]));
         $this->held++;
         $html = substr_replace($html, $slide . $others, $start, $slides['end'] - $start);
 
         return substr_replace($html, (string) preg_replace('/^<([a-z][a-z0-9-]*)/i', '<$1 data-edgeperf-hold', $tag, 1), $at, strlen($tag));
+    }
+
+    /** Replaces the loading hints of an <img> or <iframe> tag. */
+    private static function mark(string $tag, string $hints): string
+    {
+        return (string) preg_replace('/^<(img|iframe)\b/i', '<$1 ' . $hints, (string) preg_replace(self::HINTS, '', $tag), 1);
     }
 }

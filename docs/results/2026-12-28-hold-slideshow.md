@@ -42,6 +42,37 @@ No script errors in any run, no PHP warnings in the logs.
 | Clean install on WordPress | active, page 200, new option off |
 | Slideshow without interaction and with a click, Chrome and Firefox, WordPress and Joomla 6 | as in the table above |
 
+## With LiteSpeed Cache's optimiser (after 0.1.5)
+
+LiteSpeed Cache 7.9.5 on WordPress 7.2, CSS/JS combined and minified, image lazy load on. The lab server is Apache, so
+the optimiser ran and LiteSpeed's server page cache did not.
+
+**Defect in 0.1.5:** lazy load replaces an `<img>`'s URL with an inline placeholder, which is complete at once, so the
+hold ended immediately and the slideshow left its first slide before the image was there. Slideshows with `<picture>`
+(YOOtheme's default for JPEG and PNG) were not affected: the browser takes the URL from `<source>`. Those with a plain
+`<img>` (for example WebP originals) were.
+
+**Fix, two independent layers:** all images of a held slideshow carry `data-no-lazy="1"`, and the script ignores a
+`data:` image whose real URL still waits in a `data-*src*` attribute.
+
+| Check, Chrome and Firefox, `<picture>` and `<img>` pages | Result |
+|---|---|
+| JS delayed, deferred, or neither; lazy load on. JS delayed; lazy load off | other slides requested at 5 s, second slide 4 s after that |
+| Click, drag, failed image, JavaScript off (JS delayed, lazy load on) | as in the table above |
+| Second layer alone (`data-no-lazy` removed before LiteSpeed reads the page) | held until the real image has loaded or failed |
+
+Lighthouse, same method, LiteSpeed on, option off and on, five interleaved rounds, medians:
+
+| Page | LCP off | LCP on | Score off | Score on |
+|---|---|---|---|---|
+| `<picture>` | 14.0 s | **5.7 s** | 62 | 69 |
+| `<img>` | 5.9 s | **5.3 s** | 70 | 75 |
+
+The `<img>` page gains less because LiteSpeed's lazy load already keeps the neighbouring slides back. CLS stayed at 0.001.
+
+With "JS delayed" or "deferred", YOOtheme's `consent.js` logs `Cannot read properties of undefined (reading 'consent')`.
+It does so without this plugin too.
+
 ## How it differs from the first prototype
 
 The prototype moved the URLs to `data-*` attributes and turned `autoplay` off in the markup. Turning it back on made
@@ -50,5 +81,6 @@ UIkit reset the slideshow: a visitor who had already moved on was thrown back to
 
 ## Not covered
 
-Safari, real devices, screen readers, right-to-left sites, YOOtheme 5.1, page-cache and optimiser plugins with this option
-on, custom code that calls `UIkit.slideshow(el).show()` during the wait (ignored until the first image is there).
+Safari, real devices, screen readers, right-to-left sites, YOOtheme 5.1, LiteSpeed's server page cache, other cache
+and optimiser plugins with this option on, custom code that calls `UIkit.slideshow(el).show()` during the wait
+(ignored until the first image is there).

@@ -349,9 +349,9 @@ describe('HoldSlideshow', function () {
         $out = $t->apply($page($show([$img('a'), $img('b'), $img('c', '')], after: '<ul class="uk-slideshow-nav"><li><img src="/c/thumb.jpg" loading="lazy"></li></ul>') . $img('after')));
         expect($t->held)->toBe(1);
         expect($out)->toContain('<div data-edgeperf-hold class="uk-margin" uk-slideshow="autoplay: 1;">')
-            ->toContain('src="/c/a.jpg" loading="lazy"')
-            ->toContain('<img loading="LAZY" class="el-image" src="/c/b.jpg" uk-cover>')
-            ->toContain('<img loading="LAZY" class="el-image" src="/c/c.jpg" uk-cover>')
+            ->toContain('<img data-no-lazy="1" class="el-image" src="/c/a.jpg" loading="lazy" uk-cover>')
+            ->toContain('<img loading="LAZY" data-no-lazy="1" class="el-image" src="/c/b.jpg" uk-cover>')
+            ->toContain('<img loading="LAZY" data-no-lazy="1" class="el-image" src="/c/c.jpg" uk-cover>')
             ->toContain('srcset="/c/b.webp 768w"')
             ->toContain('<img src="/c/thumb.jpg" loading="lazy">')
             ->toContain('src="/c/after.jpg" loading="lazy"')
@@ -363,7 +363,7 @@ describe('HoldSlideshow', function () {
         expect($html)->toContain('fetchpriority="high" loading="eager" data-no-lazy="1" class="el-image" src="/c/b.jpg"');
         $out = (new HoldSlideshow())->apply($html, ['b.webp']);
         expect($out)->toContain('<img fetchpriority="high" loading="eager" data-no-lazy="1" class="el-image" src="/c/a.jpg"')
-            ->toContain('<img loading="LAZY" class="el-image" src="/c/b.jpg"')
+            ->toContain('<img loading="LAZY" data-no-lazy="1" class="el-image" src="/c/b.jpg"')
             ->and(substr_count($out, 'fetchpriority'))->toBe(1);
     });
 
@@ -394,7 +394,7 @@ describe('HoldSlideshow', function () {
         $t = new HoldSlideshow();
         $out = $t->apply($page($show([$img('a') . $script, $img('b') . $script])));
         expect($t->held)->toBe(1);
-        expect(substr_count($out, $script))->toBe(2)->and($out)->toContain('<img loading="LAZY" class="el-image" src="/c/b.jpg"');
+        expect(substr_count($out, $script))->toBe(2)->and($out)->toContain('<img loading="LAZY" data-no-lazy="1" class="el-image" src="/c/b.jpg"');
     });
 
     it('leaves the page alone', function (string $body) use ($page) {

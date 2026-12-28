@@ -13,11 +13,11 @@ function element(extra = {}) {
 }
 
 // Four slides; `loading` holds each slide image's attribute (null = removed). Slide 1 is not held.
-function run({ complete = false, top = 0, autoplay = true, hidden = false, kit = true, code = source } = {}) {
+function run({ complete = false, top = 0, autoplay = true, hidden = false, kit = true, src = '/a.webp', dataset = {}, code = source } = {}) {
   const loading = ['eager', 'LAZY', 'LAZY', 'LAZY'];
   const timers = [];
   let restarts = 0;
-  const img = element({ complete });
+  const img = element({ complete, src, currentSrc: '', dataset });
   const children = loading.map((_, i) => ({
     querySelectorAll: () => (loading[i] === 'LAZY' ? [{ removeAttribute: () => { loading[i] = null; }, setAttribute: (_k, v) => { loading[i] = v; } }] : []),
   }));
@@ -54,6 +54,18 @@ test('releases on a failed image, after 15 s, and at once when the image is alre
   late.timers[0][0]();
   assert.equal(late.leave(), true);
   assert.equal(run({ complete: true }).leave(), true);
+});
+
+test("waits for the real image behind a lazy-load plugin's placeholder", () => {
+  const r = run({ complete: true, src: 'data:image/gif;base64,R0lGOD', dataset: { lazyloaded: '1', src: '/a.webp' } });
+  assert.equal(r.leave(), false);
+  r.img.fire('load'); // the placeholder's own event
+  assert.equal(r.leave(), false);
+  r.img.src = '/a.webp';
+  r.img.fire('load');
+  assert.equal(r.leave(), true);
+  // An image that really is inline has nothing to wait for.
+  assert.equal(run({ complete: true, src: 'data:image/png;base64,iVBORw' }).leave(), true);
 });
 
 test('a visitor ends the hold: click, key or drag, without restarting the autoplay', () => {

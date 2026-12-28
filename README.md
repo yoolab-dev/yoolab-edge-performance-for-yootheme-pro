@@ -88,7 +88,8 @@ All commands are pinned to CPU cores 0-7 (`taskset`). Lab e2e: see `perf-lab/`.
   next visit's beacon). Other page caches: clear them after the first days of learning.
 - **Their JS optimisers:** our scripts carry `data-edgeperf data-no-defer="1" data-no-optimize="1"
   data-cfasync="false"`, which LiteSpeed Cache and Cloudflare Rocket Loader honour; WP Rocket's delay JS
-  is told to skip `data-edgeperf`; the LCP image carries `data-no-lazy="1"` (LiteSpeed, WP Rocket).
+  is told to skip `data-edgeperf`; the LCP image and the images of a waiting slideshow carry
+  `data-no-lazy="1"` (LiteSpeed, WP Rocket).
 - **FlyingPress** has no API for exclusions: add the keyword `edgeperf` to *Delay JavaScript* exclusions
   and the LCP image file names (shown on the settings screen) to lazy-load exclusions.
 - Other optimisers that defer or delay JS: exclude `uikit*.js`, `theme.js`, `#edgeperf-beacon` and
