@@ -9,6 +9,7 @@ use EdgePerf\Transform\DeferScripts;
 use EdgePerf\Transform\FontFallback;
 use EdgePerf\Transform\FontPreload;
 use EdgePerf\Transform\HoldFirstPaint;
+use EdgePerf\Transform\HoldSlideshow;
 use EdgePerf\Transform\LcpImages;
 use EdgePerf\Transform\PreinitLayout;
 
@@ -66,6 +67,13 @@ final class Optimizer
             $html = $lcp->apply($html, $this->known($path, 'm'), $this->known($path, 'd'));
             $this->report['lcp'] = $lcp->hinted;
             $this->report['lazied'] = $lcp->lazied;
+        }
+
+        if ($this->settings->holdSlideshow) { // after the LCP hints, which it may move to the first slide
+            $slides = new HoldSlideshow();
+            $files = array_filter([$this->known($path, 'm'), $this->known($path, 'd')], 'is_string');
+            $html = $slides->apply($html, array_values($files));
+            $this->report['hold_slideshow'] = $slides->held;
         }
 
         if ($this->settings->fontFallback && $this->readCss !== null && $this->publish !== null) {

@@ -7,6 +7,7 @@ use EdgePerf\Transform\DeferScripts;
 use EdgePerf\Transform\FontFallback;
 use EdgePerf\Transform\FontPreload;
 use EdgePerf\Transform\HoldFirstPaint;
+use EdgePerf\Transform\HoldSlideshow;
 use EdgePerf\Transform\LcpImages;
 use EdgePerf\Transform\PreinitLayout;
 
@@ -333,5 +334,86 @@ describe('HoldFirstPaint', function () {
     it('is off by default', function () {
         expect(EdgePerf\Settings::fromArray([])->holdPaint)->toBeFalse()
             ->and(EdgePerf\Settings::fromArray(['hold_paint' => true])->holdPaint)->toBeTrue();
+    });
+});
+
+describe('HoldSlideshow', function () {
+    $img = fn(string $file, string $attrs = ' loading="lazy"'): string => '<picture><source type="image/webp" srcset="/c/' . $file . '.webp 768w"><img class="el-image" src="/c/' . $file . '.jpg"' . $attrs . ' uk-cover></picture>';
+    $show = fn(array $slides, string $options = 'autoplay: 1;', string $after = ''): string => '<div class="uk-margin" uk-slideshow="' . $options . '"><div class="uk-position-relative">'
+        . '<div class="uk-slideshow-items" style="min-height: 100vh;"><div class="el-item">' . implode('</div><div class="el-item">', $slides) . '</div></div>' . $after . '</div></div>';
+    $page = fn(string $first, string $second = ''): string => '<html><head></head><body class="x"><main id="tm-main"><div class="uk-section">' . $first . '</div><div class="uk-section">' . $second . '</div></main></body></html>';
+
+    it('holds every slide but the first, and nothing outside the slideshow', function () use ($img, $show, $page) {
+        $t = new HoldSlideshow();
+        // No slidenav after the slides; a thumbnail nav and a later image must keep their attributes.
+        $out = $t->apply($page($show([$img('a'), $img('b'), $img('c', '')], after: '<ul class="uk-slideshow-nav"><li><img src="/c/thumb.jpg" loading="lazy"></li></ul>') . $img('after')));
+        expect($t->held)->toBe(1);
+        expect($out)->toContain('<div data-edgeperf-hold class="uk-margin" uk-slideshow="autoplay: 1;">')
+            ->toContain('src="/c/a.jpg" loading="lazy"')
+            ->toContain('<img loading="LAZY" class="el-image" src="/c/b.jpg" uk-cover>')
+            ->toContain('<img loading="LAZY" class="el-image" src="/c/c.jpg" uk-cover>')
+            ->toContain('srcset="/c/b.webp 768w"')
+            ->toContain('<img src="/c/thumb.jpg" loading="lazy">')
+            ->toContain('src="/c/after.jpg" loading="lazy"')
+            ->and(substr_count($out, 'id="edgeperf-hold-slideshow"'))->toBe(1);
+    });
+
+    it('moves the priority to the first slide when a later one was measured as the LCP', function () use ($img, $show, $page) {
+        $html = (new LcpImages())->apply($page($show([$img('a'), $img('b')])), 'b.webp', null);
+        expect($html)->toContain('fetchpriority="high" loading="eager" data-no-lazy="1" class="el-image" src="/c/b.jpg"');
+        $out = (new HoldSlideshow())->apply($html, ['b.webp']);
+        expect($out)->toContain('<img fetchpriority="high" loading="eager" data-no-lazy="1" class="el-image" src="/c/a.jpg"')
+            ->toContain('<img loading="LAZY" class="el-image" src="/c/b.jpg"')
+            ->and(substr_count($out, 'fetchpriority'))->toBe(1);
+    });
+
+    it('holds a slideshow below the first section only when it has the measured LCP', function () use ($img, $show, $page) {
+        $html = $page('<p>text</p>', $show([$img('a'), $img('b')]));
+        expect((new HoldSlideshow())->apply($html, ['other.webp']))->toBe($html);
+        $t = new HoldSlideshow();
+        $t->apply($html, ['a.webp']);
+        expect($t->held)->toBe(1);
+    });
+
+    it('ignores a slideshow in the header menu', function () use ($img, $show, $page) {
+        $html = str_replace('<main', '<header>' . $show([$img('a'), $img('b')]) . '</header><main', $page('<p>text</p>'));
+        expect((new HoldSlideshow())->apply($html))->toBe($html);
+    });
+
+    it('holds each slideshow of the first section, with one script', function () use ($img, $show, $page) {
+        $t = new HoldSlideshow();
+        $out = $t->apply($page($show([$img('a'), $img('b')]) . $show([$img('c'), $img('d')])));
+        expect($t->held)->toBe(2);
+        expect($out)->toContain('src="/c/a.jpg" loading="lazy"')->toContain('src="/c/c.jpg" loading="lazy"')
+            ->and(substr_count($out, '<img loading="LAZY"'))->toBe(2)
+            ->and(substr_count($out, 'id="edgeperf-hold-slideshow"'))->toBe(1);
+    });
+
+    it('steps over scripts and comments inside slides', function () use ($img, $show, $page) {
+        $script = '<script>var s = \'</div><img loading="lazy" src="x">\';</script><!-- </div> -->';
+        $t = new HoldSlideshow();
+        $out = $t->apply($page($show([$img('a') . $script, $img('b') . $script])));
+        expect($t->held)->toBe(1);
+        expect(substr_count($out, $script))->toBe(2)->and($out)->toContain('<img loading="LAZY" class="el-image" src="/c/b.jpg"');
+    });
+
+    it('leaves the page alone', function (string $body) use ($page) {
+        $t = new HoldSlideshow();
+        expect($t->apply($page($body)))->toBe($page($body))->and($t->held)->toBe(0);
+    })->with([
+        'video first' => [$show(['<video src="/v.mp4" uk-cover></video>', $img('b')])],
+        'text over a video first' => [$show(['<iframe src="https://v.test/1"></iframe>' . $img('logo'), $img('b')])],
+        'no image first' => [$show(['<h2>Title</h2>', $img('b')])],
+        'one slide' => [$show([$img('a')])],
+        'parallax' => [$show([$img('a'), $img('b')], 'parallax: true; parallax-target: !.uk-section')],
+        'another slide first' => [$show([$img('a'), $img('b')], 'index: 1')],
+        'slider' => ['<div uk-slider><div class="uk-slider-items"><div>' . $img('a') . '</div><div>' . $img('b') . '</div></div></div>'],
+        'in a script' => ['<script>var s = \'' . $show([$img('a'), $img('b')]) . '\';</script>'],
+        'not closed' => ['<div uk-slideshow><div class="uk-slideshow-items"><div>' . $img('a') . '<div>' . $img('b')],
+    ]);
+
+    it('is off by default', function () {
+        expect(EdgePerf\Settings::fromArray([])->holdSlideshow)->toBeFalse()
+            ->and(EdgePerf\Settings::fromArray(['hold_slideshow' => true])->holdSlideshow)->toBeTrue();
     });
 });

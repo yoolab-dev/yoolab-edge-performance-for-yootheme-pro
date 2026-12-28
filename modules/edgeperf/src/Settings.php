@@ -14,6 +14,7 @@ final class Settings
         public readonly bool $fontPreload = false,
         public readonly bool $fontFallback = true,
         public readonly bool $holdPaint = false,
+        public readonly bool $holdSlideshow = false,
     ) {}
 
     /** @param array<string, mixed> $values */
@@ -21,6 +22,6 @@ final class Settings
     {
         $flag = static fn(string $key, bool $default): bool => is_bool($values[$key] ?? null) ? $values[$key] : $default;
 
-        return new self($flag('defer', true), $flag('lcp', true), $flag('beacon', true), $flag('font_preload', false), $flag('font_fallback', true), $flag('hold_paint', false));
+        return new self($flag('defer', true), $flag('lcp', true), $flag('beacon', true), $flag('font_preload', false), $flag('font_fallback', true), $flag('hold_paint', false), $flag('hold_slideshow', false));
     }
 }

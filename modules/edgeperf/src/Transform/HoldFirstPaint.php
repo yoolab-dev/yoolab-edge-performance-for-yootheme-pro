@@ -19,18 +19,15 @@ final class HoldFirstPaint
     /** Id given to the target section when it has none. */
     public const ID = 'edgeperf-fold';
 
-    /** A tag with the class `uk-section`, never inside scripts or comments (those are skipped whole). */
-    private const SECTION = '#(?:<script\b.*?</script>|<!--.*?-->)(*SKIP)(*FAIL)|<[a-z][a-z0-9-]*\b[^>]*\sclass="(?:[^"]*\s)?uk-section(?:\s[^"]*)?"[^>]*>#is';
-
     public bool $held = false;
 
     public function apply(string $html): string
     {
-        $main = strpos($html, ' id="tm-main"');
-        if ($main === false || preg_match_all(self::SECTION, $html, $sections, PREG_OFFSET_CAPTURE, $main) < 2) {
+        $sections = Html::mainSections($html);
+        if (!isset($sections[1])) {
             return $html; // nothing marks where the first section ends
         }
-        [$tag, $at] = $sections[0][1];
+        [$tag, $at] = $sections[1];
         if (preg_match('/\sid="([^"]+)"/i', $tag, $id)) {
             $target = html_entity_decode($id[1], ENT_QUOTES | ENT_HTML5);
         } else {

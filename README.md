@@ -22,11 +22,15 @@ the page jump (CLS up to 0.98), because UIkit sizes many components only from JS
    measured width and line metrics (`size-adjust`, `ascent-override`), served as a copy of theme.css in
    `uploads/edgeperf/` (WordPress) or `media/edgeperf/` (Joomla). No extra download.
 
-Two switches are **off by default**; measure before enabling them:
+Three switches are **off by default**; measure before enabling them:
 
 - **Font preloading** helped one lab site and hurt another.
 - **Wait for the first section** holds the first paint until the first section's HTML has arrived. It stops
   galleries from resizing when the browser paints a half-received page; the first paint comes a little later.
+- **Slideshow waits for its first image**: the other slides and the autoplay wait until the first image has
+  loaded (15 s at most), so the images do not share a slow connection. A click, a key or a drag ends the wait.
+  Applies to slideshows in the first section, or holding the measured LCP image, whose first slide is an image.
+  Not covered: panel and overlay sliders, slideshows driven by scrolling (parallax), and a first slide with video.
 
 ## Requirements
 
@@ -69,7 +73,7 @@ users only, CSRF token checked).
 
 ```bash
 composer install
-composer check        # Pint, PHPStan level 8, Pest unit tests, node tests for the beacon
+composer check        # Pint, PHPStan level 8, Pest unit tests, node tests for the inline scripts
 bin/build.sh all 0.1.0-dev   # dist/edgeperf-{wordpress,joomla}-0.1.0-dev.zip + SHA256SUMS
 ```
 
@@ -87,7 +91,8 @@ All commands are pinned to CPU cores 0-7 (`taskset`). Lab e2e: see `perf-lab/`.
   is told to skip `data-edgeperf`; the LCP image carries `data-no-lazy="1"` (LiteSpeed, WP Rocket).
 - **FlyingPress** has no API for exclusions: add the keyword `edgeperf` to *Delay JavaScript* exclusions
   and the LCP image file names (shown on the settings screen) to lazy-load exclusions.
-- Other optimisers that defer or delay JS: exclude `uikit*.js`, `theme.js` and `#edgeperf-beacon`.
+- Other optimisers that defer or delay JS: exclude `uikit*.js`, `theme.js`, `#edgeperf-beacon` and
+  `#edgeperf-hold-slideshow`.
 
 ## License
 

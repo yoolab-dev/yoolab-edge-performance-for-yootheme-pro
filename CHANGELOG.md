@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Option **Slideshow waits for its first image** (`hold_slideshow`, off by default): in a slideshow at the top of
+  the page, the other slides' images and the autoplay wait until the first image has loaded. UIkit otherwise loads
+  the neighbouring slides at the same time, and the autoplay may leave the first slide before its image is there.
+
 ## 0.1.4 — 2026-12-27
 
 ### Added
