@@ -35,7 +35,7 @@ final class LcpImages
 
         if ($mobileTag !== null) {
             $html = substr($html, 0, $body) . Html::outsideScripts(substr($html, $body), function (string $chunk): string {
-                return (string) preg_replace_callback('/(<img\b[^>]*?)\sfetchpriority="high"/i', function (array $m): string {
+                return Html::replace('/(<img\b[^>]*?)\sfetchpriority="high"/i', function (array $m): string {
                     $this->yoothemeHintsDropped++;
 
                     return $m[1];
@@ -112,8 +112,8 @@ final class LcpImages
         }
         $tag = $target['tag'];
         if (preg_match('/^<img\b/i', $tag)) {
-            $new = (string) preg_replace('/\s(?:loading|fetchpriority)="[^"]*"/i', '', $tag);
-            $new = (string) preg_replace('/^<img\b/i', '<img fetchpriority="high" loading="eager" data-no-lazy="1"', $new, 1);
+            $new = Html::replace('/\s(?:loading|fetchpriority)="[^"]*"/i', '', $tag);
+            $new = Html::replace('/^<img\b/i', '<img fetchpriority="high" loading="eager" data-no-lazy="1"', $new, 1);
             $this->hinted = true;
 
             return substr_replace($html, $new, $target['start'], strlen($tag));
@@ -140,14 +140,14 @@ final class LcpImages
 
     private function lazy(string $html): string
     {
-        return (string) preg_replace_callback('/<img\b[^>]*>/i', function (array $m): string {
+        return Html::replace('/<img\b[^>]*>/i', function (array $m): string {
             if (preg_match('/\sloading="lazy"/i', $m[0])) {
                 return $m[0];
             }
             $this->lazied++;
-            $tag = (string) preg_replace('/\s(?:loading|fetchpriority)="[^"]*"/i', '', $m[0]);
+            $tag = Html::replace('/\s(?:loading|fetchpriority)="[^"]*"/i', '', $m[0]);
 
-            return (string) preg_replace('/^<img\b/i', '<img loading="lazy"', $tag, 1);
+            return Html::replace('/^<img\b/i', '<img loading="lazy"', $tag, 1);
         }, $html);
     }
 }

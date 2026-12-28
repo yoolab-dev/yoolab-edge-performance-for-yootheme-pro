@@ -53,6 +53,6 @@ final class DeferScripts
         }
         $this->deferred++;
 
-        return (string) preg_replace('/^<script\b/i', '<script defer' . Html::KEEP_SCRIPT, $tag, 1);
+        return Html::replace('/^<script\b/i', '<script defer' . Html::KEEP_SCRIPT, $tag, 1);
     }
 }

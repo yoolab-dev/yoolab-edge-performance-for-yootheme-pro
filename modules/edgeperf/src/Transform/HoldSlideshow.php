@@ -87,7 +87,7 @@ final class HoldSlideshow
 
         $hinted = false;
         $others = Html::outsideScripts($others, static function (string $chunk) use (&$hinted): string {
-            return (string) preg_replace_callback('/<(?:img|iframe)\b[^>]*>/i', static function (array $m) use (&$hinted): string {
+            return Html::replace('/<(?:img|iframe)\b[^>]*>/i', static function (array $m) use (&$hinted): string {
                 $hinted = $hinted || preg_match('/\sfetchpriority="high"/i', $m[0]) === 1;
 
                 return self::mark($m[0], 'loading="LAZY" data-no-lazy="1"');
@@ -96,19 +96,19 @@ final class HoldSlideshow
         // On a slow visit the second slide can be the measured LCP; with the hold, the first one is.
         $img = match (true) {
             $hinted => self::mark($media[0], 'fetchpriority="high" loading="eager" data-no-lazy="1"'),
-            stripos($media[0], ' data-no-lazy=') === false => (string) preg_replace('/^<img\b/i', '<img data-no-lazy="1"', $media[0], 1),
+            stripos($media[0], ' data-no-lazy=') === false => Html::replace('/^<img\b/i', '<img data-no-lazy="1"', $media[0], 1),
             default => $media[0],
         };
         $slide = substr_replace($slide, $img, (int) strpos($slide, $media[0]), strlen($media[0]));
         $this->held++;
         $html = substr_replace($html, $slide . $others, $start, $slides['end'] - $start);
 
-        return substr_replace($html, (string) preg_replace('/^<([a-z][a-z0-9-]*)/i', '<$1 data-edgeperf-hold', $tag, 1), $at, strlen($tag));
+        return substr_replace($html, Html::replace('/^<([a-z][a-z0-9-]*)/i', '<$1 data-edgeperf-hold', $tag, 1), $at, strlen($tag));
     }
 
     /** Replaces the loading hints of an <img> or <iframe> tag. */
     private static function mark(string $tag, string $hints): string
     {
-        return (string) preg_replace('/^<(img|iframe)\b/i', '<$1 ' . $hints, (string) preg_replace(self::HINTS, '', $tag), 1);
+        return Html::replace('/^<(img|iframe)\b/i', '<$1 ' . $hints, Html::replace(self::HINTS, '', $tag), 1);
     }
 }

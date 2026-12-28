@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use EdgePerf\Html;
+use EdgePerf\Optimizer;
+use EdgePerf\Profile\Profile;
+use EdgePerf\Settings;
 use EdgePerf\Transform\DeferScripts;
 use EdgePerf\Transform\FontFallback;
 use EdgePerf\Transform\FontPreload;
@@ -417,3 +420,20 @@ describe('HoldSlideshow', function () {
             ->and(EdgePerf\Settings::fromArray(['hold_slideshow' => true])->holdSlideshow)->toBeTrue();
     });
 });
+
+/*
+ * PCRE gives up on a tag of about 1 MB (an image pasted into the text as base64) and returns null, which a
+ * (string) cast turned into an empty page.
+ */
+it('leaves a page alone when a tag is too long for the patterns', function (string $body) {
+    $page = '<!doctype html><html><head><script src="/t/uikit.min.js"></script></head><body><div class="tm-page"><div uk-grid></div>'
+        . '<img src="/hero.webp">' . $body . '</div></body></html>';
+    $profile = Profile::fromArray(['pages' => ['/' => ['m' => ['lcp' => 'hero.webp', 't' => 0], 'd' => ['lcp' => 'hero.webp', 't' => 0]]]]);
+    $optimizer = new Optimizer(new Settings(holdSlideshow: true), $profile, '/b');
+
+    expect($optimizer->process($page, '/', 0) === $page)->toBeTrue()
+        ->and($optimizer->report)->toBe(['skipped' => 'a tag is too long for the patterns']);
+})->with([
+    'pasted image' => ['<img alt="" src="data:image/png;base64,' . str_repeat('iVBORw0K', 150000) . '">'],
+    'inline background' => ['<div style="background:url(data:image/png;base64,' . str_repeat('iVBORw0K', 150000) . ')"></div>'],
+]);

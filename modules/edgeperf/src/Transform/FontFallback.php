@@ -92,11 +92,11 @@ final class FontFallback
             if ($i % 2 === 1) {
                 continue;
             }
-            $parts[$i] = (string) preg_replace_callback('/(?<![-\w])font-family:([^;}]+)/i', function (array $m) use ($families): string {
+            $parts[$i] = Html::replace('/(?<![-\w])font-family:([^;}]+)/i', function (array $m) use ($families): string {
                 $stack = $m[1];
                 foreach (array_keys($families) as $family) {
                     $quoted = preg_quote($family, '/');
-                    $stack = (string) preg_replace('/(?<![\w-])("' . $quoted . '"|\'' . $quoted . '\'|' . $quoted . ')(?=\s*(?:,|!|$))/', '$1,"' . $family . ' Fallback"', $stack, 1);
+                    $stack = Html::replace('/(?<![\w-])("' . $quoted . '"|\'' . $quoted . '\'|' . $quoted . ')(?=\s*(?:,|!|$))/', '$1,"' . $family . ' Fallback"', $stack, 1);
                 }
 
                 return 'font-family:' . $stack;
@@ -110,7 +110,7 @@ final class FontFallback
     /** url(../fonts/x.woff2) relative to the original stylesheet → /path/fonts/x.woff2. */
     private function absoluteUrls(string $css, string $baseDir): string
     {
-        return (string) preg_replace_callback('/url\(\s*(["\']?)(?![a-z][a-z0-9+.-]*:|\/|#)([^"\')]+)\1\s*\)/i', function (array $m) use ($baseDir): string {
+        return Html::replace('/url\(\s*(["\']?)(?![a-z][a-z0-9+.-]*:|\/|#)([^"\')]+)\1\s*\)/i', function (array $m) use ($baseDir): string {
             $path = rtrim($baseDir, '/') . '/' . $m[2];
             do {
                 $path = (string) preg_replace('#/(?!\.\./)[^/]+/\.\./#', '/', $path, 1, $n);

@@ -50,6 +50,18 @@ final class Optimizer
 
             return $html;
         }
+        try {
+            return $this->rewrite($html, $path, $now);
+        } catch (RewriteFailed) {
+            $this->report = ['skipped' => 'a tag is too long for the patterns'];
+
+            return $html;
+        }
+    }
+
+    /** @throws RewriteFailed */
+    private function rewrite(string $html, string $path, int $now): string
+    {
         $usesOffset = PreinitLayout::needsOffset($html);
         $mobile = $this->profile->offset('m');
         $desktop = $this->profile->offset('d');
