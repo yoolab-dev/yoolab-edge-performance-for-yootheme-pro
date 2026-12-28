@@ -14,6 +14,8 @@ final class Profile
 
     public const OFFSET_SAMPLES = 5;
 
+    public const MAX_FONTS = 32;
+
     /** Once a face has 3 samples, a new one further than this (percentage points) from the median is ignored. */
     public const FONT_TOLERANCE = 3.0;
 
@@ -210,21 +212,24 @@ final class Profile
         return true;
     }
 
-    /** Applies a report; returns true when anything changed (so unchanged reports cost no write). */
+    /**
+     * Applies a report; returns true when anything changed (so unchanged reports cost no write).
+     * Reports are anonymous, so what is learned stays until it is due again: a report cannot replace a
+     * page's LCP image, move a settled header offset or push out a font. Otherwise anyone could keep
+     * changing the hints, and each change purges cached pages.
+     */
     public function record(BeaconReport $report, int $now): bool
     {
         $changed = false;
-        if ($report->offset !== null) {
-            $samples = $this->offsets[$report->viewport] ?? [];
-            $samples[] = $report->offset;
-            $this->offsets[$report->viewport] = array_slice($samples, -self::OFFSET_SAMPLES);
+        if ($report->offset !== null && count($this->offsets[$report->viewport] ?? []) < self::OFFSET_SAMPLES) {
+            $this->offsets[$report->viewport][] = $report->offset;
             $changed = true;
         }
         if ($report->lcp !== null) {
             $entries = $this->pages[$report->path] ?? [];
             $current = $entries[$report->viewport] ?? null;
             $fresh = $current !== null && $now - $current['t'] <= intdiv(self::STALE_AFTER, 2);
-            if ($current === null || $current['lcp'] !== $report->lcp || !$fresh) {
+            if (!$fresh) {
                 $entries[$report->viewport] = ['lcp' => $report->lcp, 't' => $now];
                 unset($this->pages[$report->path]); // re-insert last: insertion order = recency
                 $this->pages[$report->path] = $entries;
@@ -232,6 +237,9 @@ final class Profile
             }
         }
         if ($report->fonts !== [] && $report->viewport === 'd') {
+            if (count($this->fonts) >= self::MAX_FONTS) {
+                $this->fonts = array_filter($this->fonts, static fn(array $entry): bool => $now - $entry['t'] <= self::STALE_AFTER);
+            }
             foreach ($report->fonts as $f) {
                 $key = $f['family'] . '|' . $f['weight'] . '|' . $f['style'];
                 $samples = $this->fonts[$key]['samples'] ?? [];
@@ -239,13 +247,13 @@ final class Profile
                 if (count($samples) >= 3 && !self::nearMedian($samples, $sample)) {
                     continue; // a forged or odd report cannot drag an established median
                 }
+                if ($samples === [] && count($this->fonts) >= self::MAX_FONTS) {
+                    continue;
+                }
                 $samples[] = $sample;
                 $this->fonts[$key] = ['samples' => array_slice($samples, -self::OFFSET_SAMPLES), 't' => $now];
+                $changed = true;
             }
-            if (count($this->fonts) > 32) {
-                $this->fonts = array_slice($this->fonts, -32, null, true);
-            }
-            $changed = true;
         }
         if (count($this->pages) > self::MAX_PAGES) {
             $this->pages = array_slice($this->pages, -self::MAX_PAGES, null, true);

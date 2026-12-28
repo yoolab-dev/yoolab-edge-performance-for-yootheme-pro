@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **A page could come out blank** when one tag was about 1 MB or longer, for example a picture pasted into the text
+  instead of uploaded (its data then sits inside the page). PHP's pattern engine gives up on such a tag, and the plugin
+  printed its empty answer. The plugin now serves such a page unchanged, without its optimisations.
+
+### Security
+
+- Anyone can send a measurement, because visitors are anonymous. A forged one could replace what the plugin had
+  already learned (a page's main image, the header height, the fonts) and make the cache plugin drop that page again
+  and again. Learned values now stay until they are due to be measured again, after 30 days; "reset" on the settings
+  page still clears them at once.
+
 ## 0.1.6 — 2026-12-28
 
 ### Fixed
