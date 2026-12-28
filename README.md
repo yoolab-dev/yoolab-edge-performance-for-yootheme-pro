@@ -2,7 +2,7 @@
 
 Makes YOOtheme Pro sites paint sooner without breaking their layout. Open source (MIT).
 
-**Status:** 0.1.5 (WordPress and Joomla). Spec: [`docs/spec.md`](docs/spec.md).
+**Status:** 0.1.7 (WordPress and Joomla). Spec: [`docs/spec.md`](docs/spec.md).
 Evidence (lab measurements): [`docs/results/`](docs/results/).
 
 ## What it does

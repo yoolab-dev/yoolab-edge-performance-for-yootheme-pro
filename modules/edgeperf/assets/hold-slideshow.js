@@ -27,9 +27,14 @@
             if (show && show.autoplay && show.startAutoplay && !document.hidden) show.startAutoplay();
         }
         function done() { release(false); }
-        // A lazy-load plugin may show an inline placeholder first (the URL waits in data-src): not the image yet.
+        // A lazy-load plugin may show a placeholder first, inline or a file; the real URL waits in data-src or alike.
         function loaded() {
-            var waiting = /^data:/.test(img.currentSrc || img.src) && Object.keys(img.dataset).some(function (k) { return /src/i.test(k); });
+            // The placeholder's event can arrive after the swap (Firefox): the real image is still on its way.
+            if (!img.complete) return;
+            var src = img.getAttribute('src'), shown = img.currentSrc || img.src, data = img.dataset;
+            var waiting = /^data:/.test(shown)
+                ? Object.keys(data).some(function (k) { return /src/i.test(k); })
+                : shown === img.src && [data.src, data.lazySrc].some(function (url) { return url && url !== src; });
             if (!waiting) done();
         }
         function visitor() { release(true); }

@@ -1,12 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.1.7 — 2026-12-28
 
 ### Fixed
 
 - **A page could come out blank** when one tag was about 1 MB or longer, for example a picture pasted into the text
   instead of uploaded (its data then sits inside the page). PHP's pattern engine gives up on such a tag, and the plugin
   printed its empty answer. The plugin now serves such a page unchanged, without its optimisations.
+- **Slideshow waits for its first image**: the wait also ended early when a lazy-load plugin's placeholder is a file
+  (a3 Lazy Load), or, in Firefox, when the placeholder's load event arrived after the real URL was set.
 
 ### Security
 
