@@ -73,6 +73,20 @@ The `<img>` page gains less because LiteSpeed's lazy load already keeps the neig
 With "JS delayed" or "deferred", YOOtheme's `consent.js` logs `Cannot read properties of undefined (reading 'consent')`.
 It does so without this plugin too.
 
+## Release 0.1.6 packages
+
+| Check | Result |
+|---|---|
+| 0.1.5 to 0.1.6 on WordPress 7.2 and Joomla 6.2.2 | still active, settings kept |
+| All five behaviour cases on Joomla 6, Chrome and Firefox | as in the first behaviour table |
+
+## WebKit (0.1.6)
+
+WebKitGTK 2.54.5, the Linux port of Safari's engine, in a virtual screen with real mouse drags
+(`perf-lab/scripts/slideshow-hold-webkit.py`): WordPress with LiteSpeed's optimiser (`<picture>` and `<img>` pages) and
+Joomla 6. All five cases behave as in Chrome and Firefox; with the option off, the slideshow leaves its first slide
+after 4 s, before the image is there. This is an approximation: Safari has its own network, media and touch layers.
+
 ## How it differs from the first prototype
 
 The prototype moved the URLs to `data-*` attributes and turned `autoplay` off in the markup. Turning it back on made
@@ -81,6 +95,6 @@ UIkit reset the slideshow: a visitor who had already moved on was thrown back to
 
 ## Not covered
 
-Safari, real devices, screen readers, right-to-left sites, YOOtheme 5.1, LiteSpeed's server page cache, other cache
-and optimiser plugins with this option on, custom code that calls `UIkit.slideshow(el).show()` during the wait
+Safari itself, real devices, screen readers, right-to-left sites, YOOtheme 5.1, LiteSpeed's server page cache, other
+cache and optimiser plugins with this option on, custom code that calls `UIkit.slideshow(el).show()` during the wait
 (ignored until the first image is there).
