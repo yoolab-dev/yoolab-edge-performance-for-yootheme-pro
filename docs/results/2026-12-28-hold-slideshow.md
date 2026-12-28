@@ -1,7 +1,8 @@
 # Slideshow waits for its first image (`hold_slideshow`)
 
 YOOtheme Pro 5.0.60 (UIkit 3.25.34) on WordPress 7.2 / PHP 8.4, Joomla 6.2.2, and Joomla 5.4.12 / PHP 8.3. Chrome 159 and
-Playwright's Firefox 159, headless, local labs over plain HTTP. Development build after 0.1.4, option off and on.
+Playwright's Firefox 159, headless, local labs over plain HTTP. Development build after 0.1.4, option off and on; the
+release checks below ran on the 0.1.5 packages.
 
 ## Speed
 
@@ -31,6 +32,15 @@ LCP varied by at most 0.13 s within a column. FCP, CLS (at most 0.001) and TBT (
 | Two slideshows in the first section | each waits for its own first image |
 
 No script errors in any run, no PHP warnings in the logs.
+
+## Release 0.1.5 packages
+
+| Check | Result |
+|---|---|
+| 0.1.4 to 0.1.5 on WordPress 7.2, Joomla 6.2.2 and Joomla 5.4.12 + PHP 8.3 | still active, settings kept, new option off |
+| Uninstall, same three sites | options or table and folders removed |
+| Clean install on WordPress | active, page 200, new option off |
+| Slideshow without interaction and with a click, Chrome and Firefox, WordPress and Joomla 6 | as in the table above |
 
 ## How it differs from the first prototype
 
