@@ -87,6 +87,25 @@ WebKitGTK 2.54.5, the Linux port of Safari's engine, in a virtual screen with re
 Joomla 6. All five cases behave as in Chrome and Firefox; with the option off, the slideshow leaves its first slide
 after 4 s, before the image is there. This is an approximation: Safari has its own network, media and touch layers.
 
+## Other lazy-load plugins (after 0.1.6)
+
+Free plugins from WordPress.org with their image lazy load on, one at a time, `<picture>` and `<img>` pages, on the
+LiteSpeed lab's copy (WordPress 7.2, YOOtheme Pro 5.0.60):
+
+| Plugin | What it does to a waiting slideshow | 0.1.6 | Now |
+|---|---|---|---|
+| LiteSpeed Cache 7.9.5, Autoptimize 3.1.18, W3 Total Cache 2.11.1, Smush 4.4.1, EWWW Image Optimizer 8.9.4 | honour `data-no-lazy="1"` | held | held |
+| SiteGround Speed Optimizer 7.8.7 | works before this plugin, inline placeholder | held | held |
+| a3 Lazy Load 2.8.2 | works before this plugin, placeholder is a file | **ended early** | held |
+
+Two defects in the script's own check, both seen with a3 Lazy Load: it knew inline placeholders only, and in Firefox the
+placeholder's load event can arrive after the real URL is set (11 of 12 loads ended early, 0 of 12 now). Final build:
+90 runs (no plugin, the seven plugins, and LiteSpeed Cache with `data-no-lazy` removed; no interaction and failed image
+in Chrome 159 and Firefox 159, no interaction in WebKitGTK 2.54.5), no early release.
+
+a3 Lazy Load leaves the later slides on its placeholder until the visitor scrolls, also without this plugin: it does not
+suit YOOtheme slideshows. WP Rocket and FlyingPress are paid and were not tested.
+
 ## How it differs from the first prototype
 
 The prototype moved the URLs to `data-*` attributes and turned `autoplay` off in the markup. Turning it back on made
@@ -95,6 +114,6 @@ UIkit reset the slideshow: a visitor who had already moved on was thrown back to
 
 ## Not covered
 
-Safari itself, real devices, screen readers, right-to-left sites, YOOtheme 5.1, LiteSpeed's server page cache, other
-cache and optimiser plugins with this option on, custom code that calls `UIkit.slideshow(el).show()` during the wait
+Safari itself, real devices, screen readers, right-to-left sites, YOOtheme 5.1, LiteSpeed's server page cache, WP
+Rocket and FlyingPress with this option on, custom code that calls `UIkit.slideshow(el).show()` during the wait
 (ignored until the first image is there).

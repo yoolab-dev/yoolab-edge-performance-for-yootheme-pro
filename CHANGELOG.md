@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Slideshow waits for its first image**: the wait also ended early when a lazy-load plugin's placeholder is a file
+  (a3 Lazy Load), or, in Firefox, when the placeholder's load event arrived after the real URL was set.
+
 ## 0.1.6 — 2026-12-28
 
 ### Fixed
