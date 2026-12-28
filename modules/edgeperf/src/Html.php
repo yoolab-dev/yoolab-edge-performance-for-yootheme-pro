@@ -30,6 +30,22 @@ final class Html
     public const KEEP_SCRIPT = ' data-edgeperf data-no-defer="1" data-no-optimize="1" data-cfasync="false"';
 
     /**
+     * preg_replace(_callback) that never loses the page. PCRE gives up on very long tags (from about 1 MB, an
+     * image pasted into the text as base64) and returns null; Optimizer then serves the page as it was.
+     *
+     * @param string|\Closure(array<int|string, string>): string $with
+     * @throws RewriteFailed
+     */
+    public static function replace(string $pattern, string|\Closure $with, string $subject, int $limit = -1): string
+    {
+        $out = $with instanceof \Closure
+            ? preg_replace_callback($pattern, $with, $subject, $limit)
+            : preg_replace($pattern, $with, $subject, $limit);
+
+        return $out ?? throw new RewriteFailed(preg_last_error_msg());
+    }
+
+    /**
      * Applies $fn to the HTML outside <script>…</script> blocks only. Plugins embed markup in JS strings
      * (WooCommerce's variation gallery holds `<img width=\"600\" …>`); rewriting it breaks the script.
      *
@@ -130,7 +146,7 @@ final class Html
             return substr_replace($tag, ' style="' . $value . '"', $m[0][1], strlen($m[0][0]));
         }
 
-        return (string) preg_replace('/^<([a-z][a-z0-9-]*)\b/i', '<$1 style="' . $css . '"', $tag, 1);
+        return self::replace('/^<([a-z][a-z0-9-]*)\b/i', '<$1 style="' . $css . '"', $tag, 1);
     }
 
     /** Inserts $snippet right before </head> (or leaves the page unchanged without one). */

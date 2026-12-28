@@ -55,6 +55,6 @@ final class FontPreload
             $path = (string) preg_replace('#/(?!\.\./)[^/]+/\.\./#', '/', $path, 1, $n);
         } while ($n > 0);
 
-        return (string) preg_replace('#/\./#', '/', $path);
+        return Html::replace('#/\./#', '/', $path);
     }
 }

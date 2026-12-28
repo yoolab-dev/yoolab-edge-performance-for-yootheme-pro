@@ -32,7 +32,7 @@ final class HoldFirstPaint
             $target = html_entity_decode($id[1], ENT_QUOTES | ENT_HTML5);
         } else {
             $target = self::ID;
-            $html = substr_replace($html, (string) preg_replace('/^<([a-z][a-z0-9-]*)/i', '<$1 id="' . self::ID . '"', $tag, 1), $at, strlen($tag));
+            $html = substr_replace($html, Html::replace('/^<([a-z][a-z0-9-]*)/i', '<$1 id="' . self::ID . '"', $tag, 1), $at, strlen($tag));
         }
         $this->held = true;
 

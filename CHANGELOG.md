@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.7 — 2026-12-28
+
+### Fixed
+
+- **A page could come out blank** when one tag was about 1 MB or longer, for example a picture pasted into the text
+  instead of uploaded (its data then sits inside the page). PHP's pattern engine gives up on such a tag, and the plugin
+  printed its empty answer. The plugin now serves such a page unchanged, without its optimisations.
+- **Slideshow waits for its first image**: the wait also ended early when a lazy-load plugin's placeholder is a file
+  (a3 Lazy Load), or, in Firefox, when the placeholder's load event arrived after the real URL was set.
+
+### Security
+
+- Anyone can send a measurement, because visitors are anonymous. A forged one could replace what the plugin had
+  already learned (a page's main image, the header height, the fonts) and make the cache plugin drop that page again
+  and again. Learned values now stay until they are due to be measured again, after 30 days (the header height is
+  measured once); "reset" on the settings page still clears them at once: use it after changing the header.
+
 ## 0.1.6 — 2026-12-28
 
 ### Fixed

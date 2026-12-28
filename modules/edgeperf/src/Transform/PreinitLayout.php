@@ -72,7 +72,7 @@ final class PreinitLayout
     /** UIkit's grid component adds the `uk-grid` class on connect; its gutters depend on it. */
     private function grid(string $html): string
     {
-        return (string) preg_replace_callback('/<[a-z][a-z0-9-]*\b[^>]*\suk-grid(?=[\s=>\/])[^>]*>/i', function (array $m): string {
+        return Html::replace('/<[a-z][a-z0-9-]*\b[^>]*\suk-grid(?=[\s=>\/])[^>]*>/i', function (array $m): string {
             $tag = $m[0];
             if (preg_match('/\sclass="([^"]*)"/i', $tag, $class)) {
                 if (preg_match('/(^|\s)uk-grid(\s|$)/', $class[1])) {
@@ -80,11 +80,11 @@ final class PreinitLayout
                 }
                 $this->stats['grid']++;
 
-                return (string) preg_replace('/\sclass="/i', ' class="uk-grid ', $tag, 1);
+                return Html::replace('/\sclass="/i', ' class="uk-grid ', $tag, 1);
             }
             $this->stats['grid']++;
 
-            return (string) preg_replace('/^<([a-z][a-z0-9-]*)\b/i', '<$1 class="uk-grid"', $tag, 1);
+            return Html::replace('/^<([a-z][a-z0-9-]*)\b/i', '<$1 class="uk-grid"', $tag, 1);
         }, $html);
     }
 
@@ -155,10 +155,10 @@ final class PreinitLayout
             return $tag;
         }
         if (preg_match('/\sclass="/i', $tag)) {
-            return (string) preg_replace('/(\sclass="[^"]*)"/i', '$1 ' . implode(' ', $add) . '"', $tag, 1);
+            return Html::replace('/(\sclass="[^"]*)"/i', '$1 ' . implode(' ', $add) . '"', $tag, 1);
         }
 
-        return (string) preg_replace('/^<([a-z][a-z0-9-]*)\b/i', '<$1 class="' . implode(' ', $add) . '"', $tag, 1);
+        return Html::replace('/^<([a-z][a-z0-9-]*)\b/i', '<$1 class="' . implode(' ', $add) . '"', $tag, 1);
     }
 
     /**
@@ -208,7 +208,7 @@ final class PreinitLayout
     /** 100vh minus the header (offset-top) and offset-bottom (number = % of viewport, or "Npx"). */
     private function heightViewport(string $html): string
     {
-        return (string) preg_replace_callback('/<[a-z][a-z0-9-]*\b[^>]*\suk-height-viewport(?:="([^"]*)")?[^>]*>/i', function (array $m): string {
+        return Html::replace('/<[a-z][a-z0-9-]*\b[^>]*\suk-height-viewport(?:="([^"]*)")?[^>]*>/i', function (array $m): string {
             $options = Html::ukOptions($m[1] ?? '');
             $bottom = $options['offset-bottom'] ?? 'false';
             if (isset($options['expand']) || !preg_match('/^(false|\d+(?:\.\d+)?(px)?)$/', $bottom)) {
