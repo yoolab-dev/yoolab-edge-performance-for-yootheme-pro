@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EdgePerf\Joomla\Field;
 
+use EdgePerf\Guard;
 use EdgePerf\Joomla\PageCache;
 use EdgePerf\Joomla\Site;
 use EdgePerf\Joomla\Store;
@@ -27,6 +28,12 @@ final class LearnedField extends FormField
 
     protected function getInput(): string
     {
+        // This tab only informs: the switches on the other tab must stay reachable.
+        return Guard::run('options', $this->table(...), '<p class="alert alert-warning">What was learned could not be read; the PHP error log has the reason.</p>');
+    }
+
+    private function table(): string
+    {
         $container = Factory::getContainer();
         $store = new Store($container->get(DatabaseInterface::class));
         $p = (new Site($store, new PageCache($store, $container->get(CacheControllerFactoryInterface::class), false)))->profile();
@@ -42,9 +49,8 @@ final class LearnedField extends FormField
         $pages = $p->pages();
         $list = '';
         foreach (array_slice($pages, 0, self::SHOWN_PAGES, true) as $path => $entries) {
-            $cell = static fn(?array $e): string => $e === null ? '—' : ($e['lcp'] === '' ? 'not an image' : $e['lcp']);
-            $list .= '<tr><td>' . self::e((string) $path) . '</td><td>' . self::e($cell($entries['m'] ?? null)) . '</td><td>'
-                . self::e($cell($entries['d'] ?? null)) . '</td><td>' . self::e(gmdate('Y-m-d', max([0, ...array_column($entries, 't')]))) . '</td></tr>';
+            $list .= '<tr><td>' . self::e((string) $path) . '</td><td>' . self::e(self::image($entries['m'] ?? null)) . '</td><td>'
+                . self::e(self::image($entries['d'] ?? null)) . '</td><td>' . self::e(gmdate('Y-m-d', max([0, ...array_column($entries, 't')]))) . '</td></tr>';
         }
         $action = self::e(Uri::base() . 'index.php?option=com_ajax&group=system&plugin=edgeperf&format=raw');
 
@@ -63,5 +69,15 @@ final class LearnedField extends FormField
     private static function e(string $s): string
     {
         return htmlspecialchars($s, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+
+    /** @param array{lcp: string, t: int}|null $entry */
+    private static function image(?array $entry): string
+    {
+        return match ($entry['lcp'] ?? null) {
+            null => '—',
+            '' => 'not an image',
+            default => $entry['lcp'],
+        };
     }
 }

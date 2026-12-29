@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EdgePerf\Wordpress;
 
+use EdgePerf\Guard;
 use EdgePerf\Log;
 use EdgePerf\PendingPurges;
 
@@ -28,8 +29,8 @@ final class CachePlugins
 
     public function register(): void
     {
-        add_action(self::PENDING_HOOK, fn() => $this->runPending());
-        add_action(self::LEGACY_HOOK, fn() => $this->purgeAll(true));
+        add_action(self::PENDING_HOOK, fn() => Guard::run('cron.purge', $this->runPending(...)));
+        add_action(self::LEGACY_HOOK, fn() => Guard::run('cron.purge', fn() => $this->purgeAll(true)));
         // WP Rocket matches delay-JS exclusions against the whole tag; our scripts carry data-edgeperf.
         add_filter('rocket_delay_js_exclusions', static fn(mixed $p): array => [...(is_array($p) ? $p : []), 'data-edgeperf']);
     }
@@ -69,7 +70,7 @@ final class CachePlugins
         foreach ($paths as $path) {
             $key = 'edgeperf_pp_' . md5($path);
             $since = get_transient($key);
-            if (!$force && $since !== false) {
+            if (!$force && is_numeric($since)) {
                 $pending = ($pending ?? $this->pending())->withItem($path, (int) $since + self::THROTTLE);
                 continue;
             }
@@ -86,9 +87,11 @@ final class CachePlugins
         $origin = self::origin();
         $urls = array_map(static fn(string $path): string => $origin . $path, $paths);
         if (defined('LSCWP_V')) {
-            foreach ($urls as $url) {
-                do_action('litespeed_purge_url', $url);
-            }
+            Guard::run('purge', static function () use ($urls): void {
+                foreach ($urls as $url) {
+                    do_action('litespeed_purge_url', $url);
+                }
+            });
         }
         self::call(['FlyingPress\Purge', 'purge_urls'], $urls);
         self::call('rocket_clean_files', $urls);
@@ -102,7 +105,8 @@ final class CachePlugins
         if ($plugins === []) {
             return;
         }
-        $last = (int) get_transient(self::LAST_PURGE);
+        $last = get_transient(self::LAST_PURGE);
+        $last = is_numeric($last) ? (int) $last : 0;
         if (!$force && $last > 0 && time() - $last < self::THROTTLE) {
             $this->defer($this->pending()->withAll($last + self::THROTTLE), 'all', 1);
 
@@ -110,7 +114,7 @@ final class CachePlugins
         }
         set_transient(self::LAST_PURGE, time(), self::THROTTLE);
         if (defined('LSCWP_V')) {
-            do_action('litespeed_purge_all');
+            Guard::run('purge', static fn() => do_action('litespeed_purge_all'));
         }
         self::call(['FlyingPress\Purge', 'purge_pages']);
         self::call('rocket_clean_domain');
@@ -164,11 +168,11 @@ final class CachePlugins
         return ($home['scheme'] ?? 'https') . '://' . ($home['host'] ?? '') . $port;
     }
 
-    /** Calls an optional plugin API only when it exists (the plugins are not dependencies). */
+    /** Calls an optional plugin API only when it exists (the plugins are not dependencies); its faults stay its own. */
     private static function call(mixed $callback, mixed ...$args): void
     {
         if (is_callable($callback)) {
-            $callback(...$args);
+            Guard::run('purge', static fn() => $callback(...$args));
         }
     }
 }

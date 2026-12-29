@@ -74,19 +74,21 @@ final class BeaconReport
             $ok = is_array($f)
                 && is_string($f['f'] ?? null) && preg_match('/^[A-Za-z0-9 _-]{1,60}$/', $f['f'])
                 && is_string($f['w'] ?? null) && preg_match('/^[1-9]00$/', $f['w'])
-                && in_array($f['s'] ?? null, ['normal', 'italic'], true)
-                && self::between($f['sa'] ?? null, 50, 150) && self::between($f['a'] ?? null, 60, 180) && self::between($f['d'] ?? null, 5, 70);
-            if (!$ok) {
+                && in_array($f['s'] ?? null, ['normal', 'italic'], true);
+            $size = $ok ? self::between($f['sa'] ?? null, 50, 150) : null;
+            $ascent = $ok ? self::between($f['a'] ?? null, 60, 180) : null;
+            $descent = $ok ? self::between($f['d'] ?? null, 5, 70) : null;
+            if (!$ok || $size === null || $ascent === null || $descent === null) {
                 throw new InvalidReport('invalid font entry');
             }
-            $out[] = ['family' => $f['f'], 'weight' => $f['w'], 'style' => $f['s'], 'size' => (float) $f['sa'], 'ascent' => (float) $f['a'], 'descent' => (float) $f['d']];
+            $out[] = ['family' => $f['f'], 'weight' => $f['w'], 'style' => $f['s'], 'size' => $size, 'ascent' => $ascent, 'descent' => $descent];
         }
 
         return $out;
     }
 
-    private static function between(mixed $value, int $min, int $max): bool
+    private static function between(mixed $value, int $min, int $max): ?float
     {
-        return (is_int($value) || is_float($value)) && $value >= $min && $value <= $max;
+        return (is_int($value) || is_float($value)) && $value >= $min && $value <= $max ? (float) $value : null;
     }
 }

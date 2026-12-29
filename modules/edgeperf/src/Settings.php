@@ -17,7 +17,7 @@ final class Settings
         public readonly bool $holdSlideshow = false,
     ) {}
 
-    /** @param array<string, mixed> $values */
+    /** @param array<mixed> $values */
     public static function fromArray(array $values): self
     {
         $flag = static fn(string $key, bool $default): bool => is_bool($values[$key] ?? null) ? $values[$key] : $default;

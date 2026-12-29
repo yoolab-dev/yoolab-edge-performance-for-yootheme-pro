@@ -4,7 +4,7 @@
  * Arial (canvas), for metric-matched fallback fonts. vc = viewport class, m (< 960 px) or d. Sends once per page and
  * session with navigator.sendBeacon. No cookies, no identifiers, no user data. */
 (function () {
-    var s = document.currentScript;
+    var s = /** @type {HTMLScriptElement} */ (document.currentScript);
     if (!s || !window.PerformanceObserver || !navigator.sendBeacon || !window.JSON) return;
     var vc = window.innerWidth >= 960 ? 'd' : 'm';
     var needs = (s.getAttribute('data-needs') || '').split(' ');
@@ -15,6 +15,7 @@
     var key = 'edgeperf:' + location.pathname + ':' + vc;
     try { if (sessionStorage.getItem(key)) return; } catch (e) { /* storage disabled: send anyway */ }
 
+    /** @type {any} LargestContentfulPaint, not in every type library */
     var last = null;
     try {
         new PerformanceObserver(function (list) {
@@ -25,12 +26,14 @@
 
     var FILE = /^[A-Za-z0-9._-]{1,150}\.(avif|webp|jpe?g|png|gif|svg)$/;
 
-    // File name of the LCP resource; YOOtheme's image proxy (index.php?yootheme=cache/…) carries it in the query.
+    // File name of the LCP resource. YOOtheme's image proxy carries it in the query: index.php?yootheme=cache/… on
+    // WordPress, component/ajax?p=cache/… on Joomla.
+    /** @param {string} url */
     function fileOf(url) {
         if (!url) return '';
         try {
             var u = new URL(url, location.href);
-            var name = (u.searchParams.get('yootheme') || u.pathname).split('/').pop();
+            var name = ([u.searchParams.get('yootheme'), u.searchParams.get('p')].filter(function (v) { return /^cache\//.test(v || ''); })[0] || u.pathname).split('/').pop() || '';
             return FILE.test(name) ? name : '';
         } catch (e) { return ''; }
     }
@@ -45,15 +48,20 @@
         return null;
     }
 
+    /** @type {Record<string, string>} */
     var WEIGHTS = { normal: '400', bold: '700' };
+    /** @param {number} n */
     function round(n) { return Math.round(n * 100) / 100; }
 
     // Width ratio and vertical metrics of each loaded web font against Arial, at 100px.
     function fonts() {
+        /** @type {{f: string, w: string, s: string, sa: number, a: number, d: number}[]} */
         var out = [];
+        /** @type {Record<string, number>} */
         var seen = {};
-        var c = document.fonts && document.createElement('canvas').getContext('2d');
-        if (!c) return out;
+        var ctx = document.fonts && document.createElement('canvas').getContext('2d');
+        if (!ctx) return out;
+        var c = ctx;
         var sample = 'The quick brown fox jumps over the lazy dog 0123456789 THE QUICK BROWN FOX';
         document.fonts.forEach(function (f) {
             var family = f.family.replace(/["']/g, '');
@@ -78,6 +86,7 @@
     function send() {
         if (sent) return;
         sent = true;
+        /** @type {{v: number, path: string, vc: string, lcp?: string, off?: number, fonts?: object[]}} */
         var r = { v: 1, path: location.pathname, vc: vc };
         if (wantLcp && last) r.lcp = fileOf(last.url);
         if (wantOff) {
@@ -89,7 +98,7 @@
             if (f.length) r.fonts = f;
         }
         if (r.lcp === undefined && r.off === undefined && r.fonts === undefined) return;
-        navigator.sendBeacon(s.getAttribute('data-endpoint'), new Blob([JSON.stringify(r)], { type: 'application/json' }));
+        navigator.sendBeacon(s.getAttribute('data-endpoint') || '', new Blob([JSON.stringify(r)], { type: 'application/json' }));
         try { sessionStorage.setItem(key, '1'); } catch (e) { /* ignore */ }
     }
 

@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.2.0 — unreleased
+
+### Changed
+
+- **PHP 8.4 or newer is now required** (it was 8.3). A site on PHP 8.3 keeps the version it has and gets no further
+  updates: raise PHP first. Neither CMS installs this version on an older PHP.
+
+### Added
+
+- **Notice of new versions.** WordPress: the plugins screen shows new releases, with WordPress's own "update now" and
+  automatic updates (off until you turn them on). Joomla: new releases appear under *System → Update → Extensions*.
+  The downloaded file must match the checksum of the release, or nothing is installed. Versions up to 0.1.8 do not
+  look for updates: install this one by hand, once.
+- Each release comes with a list of what is inside it (SBOM, CycloneDX format).
+
+### Fixed
+
+- **A fault in the plugin no longer takes the page down.** Whatever fails (a damaged database table, an interrupted
+  update, another plugin's filter), visitors get the page without the optimisations, and the PHP error log gets one
+  line that names the fault. Running out of memory or time cannot be caught this way.
+- **Joomla: the largest image was often taken for "not an image"** when the first visit came before YOOtheme had
+  stored its resized copy, and stayed without priority for 30 days. *Reset learned data* (tab *Learned*) after the
+  update measures the pages again at once.
 ## 0.1.8 — 2026-12-29
 
 ### Security

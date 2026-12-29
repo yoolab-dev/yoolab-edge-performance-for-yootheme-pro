@@ -51,7 +51,7 @@ function wp_clear_scheduled_hook(string $hook, array $args = [], bool $wp_error 
 function wp_schedule_single_event(int $timestamp, string $hook, array $args = [], bool $wp_error = false): bool {}
 /** @param array<mixed> $args */
 function wp_schedule_event(int $timestamp, string $recurrence, string $hook, array $args = [], bool $wp_error = false): bool {}
-function add_options_page(string $page_title, string $menu_title, string $capability, string $menu_slug, callable $callback = null, ?int $position = null): string|false {}
+function add_options_page(string $page_title, string $menu_title, string $capability, string $menu_slug, ?callable $callback = null, ?int $position = null): string|false {}
 function current_user_can(string $capability, mixed ...$args): bool {}
 function check_admin_referer(string $action = '-1', string $query_arg = '_wpnonce'): int|false {}
 function wp_nonce_field(string $action = '-1', string $name = '_wpnonce', bool $referer = true, bool $display = true): string {}
@@ -64,3 +64,24 @@ function esc_js(string $text): string {}
 /** @param array<string, mixed> $args */
 function wp_die(string $message = '', string $title = '', array $args = []): never {}
 function wp_safe_redirect(string $location, int $status = 302, string $x_redirect_by = 'WordPress'): bool {}
+
+class WP_Error
+{
+    public function __construct(string|int $code = '', string $message = '', mixed $data = '') {}
+}
+
+function plugin_basename(string $file): string {}
+function register_deactivation_hook(string $file, callable $callback): void {}
+function remove_filter(string $hook_name, callable $callback, int $priority = 10): bool {}
+/**
+ * @param array<string, mixed> $args
+ * @return array<string, mixed>|WP_Error
+ */
+function wp_safe_remote_get(string $url, array $args = []): array|WP_Error {}
+/** @param array<string, mixed>|WP_Error $response */
+function wp_remote_retrieve_response_code(array|WP_Error $response): int|string {}
+/** @param array<string, mixed>|WP_Error $response */
+function wp_remote_retrieve_body(array|WP_Error $response): string {}
+function get_site_transient(string $transient): mixed {}
+function download_url(string $url, int $timeout = 300, bool $signature_verification = false): string|WP_Error {}
+function wp_delete_file(string $file): bool {}

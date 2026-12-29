@@ -2,12 +2,14 @@
  * advance, and the images of the other slides stay native-lazy (loading="LAZY", see HoldSlideshow.php). Ends
  * early on a failed image, a visitor's click, key or drag, and after 15 s. */
 (function () {
+    /** @param {Element} root */
     function hold(root) {
-        var list = root.querySelector('.uk-slideshow-items');
-        var img = list && list.querySelector('img');
+        var list = /** @type {Element} */ (root.querySelector('.uk-slideshow-items'));
+        var img = /** @type {HTMLImageElement} */ (list && list.querySelector('img'));
         if (!img) return;
         var held = true;
 
+        /** @param {boolean} byVisitor */
         function release(byVisitor) {
             if (!held) return;
             held = false;
@@ -17,12 +19,12 @@
             for (var i = 0; i < slides.length; i++) {
                 // Out of view, UIkit has not asked for the neighbours yet: it finds them again by loading="lazy".
                 var next = inView && (i === 1 || i === slides.length - 1);
-                slides[i].querySelectorAll('[loading="LAZY"]').forEach(function (el) {
+                slides[i].querySelectorAll('[loading="LAZY"]').forEach(function (/** @type {Element} */ el) {
                     if (next) el.removeAttribute('loading'); else el.setAttribute('loading', 'lazy');
                 });
             }
             // A full interval for the first slide, counted from the moment its image is there.
-            var kit = window.UIkit;
+            var kit = /** @type {any} */ (window).UIkit;
             var show = !byVisitor && kit && kit.getComponent && kit.getComponent(root, 'slideshow');
             if (show && show.autoplay && show.startAutoplay && !document.hidden) show.startAutoplay();
         }
@@ -40,7 +42,7 @@
         function visitor() { release(true); }
 
         // UIkit asks before it leaves a slide; a drag does not wait for the answer.
-        root.addEventListener('beforeitemhide', function (e) {
+        root.addEventListener('beforeitemhide', function (/** @type {any} */ e) {
             if (!held || e.target.parentNode !== list) return;
             if (e.detail && e.detail[0] && e.detail[0].dragging) visitor(); else e.preventDefault();
         });

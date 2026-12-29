@@ -35,8 +35,15 @@ Three switches are **off by default**; measure before enabling them:
 ## Requirements
 
 YOOtheme Pro 5.0.60 or newer (5.0.x) as the active theme: older versions have a known remote code
-execution hole (CVE-2026-154967) in YOOtheme itself; WordPress 6.4+ or Joomla 5/6 (tested on 6.2); PHP 8.3+, MySQL/MariaDB
+execution hole (CVE-2026-154967) in YOOtheme itself; WordPress 6.4+ or Joomla 5/6 (tested on 6.2); PHP 8.4+, MySQL/MariaDB
 on Joomla. Without YOOtheme Pro the plugin is inert.
+
+## Updates
+
+New releases show up where the CMS lists updates. For that, the site asks this repository on GitHub for a small file
+with the newest version (WordPress: together with its own update check, twice a day). GitHub sees the server's IP
+address, as with any request; the site's address is not sent. The downloaded zip must match the checksum in that
+file. WordPress in a network (multisite): activate the plugin for the network, or the network admin sees no notice.
 
 ## Settings
 
@@ -72,12 +79,15 @@ users only, CSRF token checked).
 ## Development
 
 ```bash
-composer install
-composer check        # Pint, PHPStan level 8, Pest unit tests, node tests for the inline scripts
-bin/build.sh all 0.1.0-dev   # dist/edgeperf-{wordpress,joomla}-0.1.0-dev.zip + SHA256SUMS
+composer install && npm ci   # npm: only the type checker, nothing of it is shipped
+composer check        # Pint, PHPStan level 10, TypeScript check of the scripts, Pest and node tests
+bin/build.sh all 0.0.0-dev   # dist/: both zips, their update files, SBOMs and SHA256SUMS
+tests/e2e/lab/setup.sh       # WordPress, Joomla 6 and 5.4 with YOOtheme Pro (needs its zips)
+tests/e2e/run.sh             # a page's life in a browser, then injected faults
+tests/e2e/upgrade.sh         # published release → this one → a later one, through each CMS's updater
 ```
 
-All commands are pinned to CPU cores 0-7 (`taskset`). Lab e2e: see `perf-lab/`.
+All commands are pinned to CPU cores 0-7 (`taskset`). Speed measurements: see `perf-lab/`.
 
 ## Compatibility notes
 
