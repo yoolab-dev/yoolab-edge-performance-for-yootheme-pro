@@ -51,7 +51,7 @@ final class Optimizer
             return $html;
         }
         try {
-            return $this->rewrite($html, $path, $now);
+            return $this->rewrite(Html::unambiguous($html), $path, $now);
         } catch (RewriteFailed) {
             $this->report = ['skipped' => 'a tag is too long for the patterns'];
 

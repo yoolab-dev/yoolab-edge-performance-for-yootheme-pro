@@ -46,6 +46,40 @@ final class Html
     }
 
     /**
+     * Makes attribute values safe to search with patterns, without changing what a browser reads.
+     *
+     * The transforms look for text such as ` loading="…"` in a tag. An author can write that text inside another
+     * attribute (alt=' loading="'), and an edit made there moves a quote: the rest of the value then becomes
+     * attributes, even onerror. So a value that contains `"`, `<` or `>`, or ends in `=`, is written again with these
+     * characters as references; everything else keeps its bytes. Tags are read by the rules of the HTML standard
+     * (13.2.5); scripts, styles, comments and other raw text are skipped whole.
+     *
+     * @throws RewriteFailed
+     */
+    public static function unambiguous(string $html): string
+    {
+        $name = '[^\s/>][^\s/>=]*+';
+        $value = '"[^"]*+"|\'[^\']*+\'|[^\s"\'>][^\s>]*+|(?=>)';
+        $raw = '<(script|style|textarea|title|iframe|noembed|noframes|xmp)\b.*?</\1(?=[\s/>])|<!--.*?-->';
+        $tag = "<[a-z][^\\s/>]*+(?:[\\s/]++|{$name}(?:\\s*+=\\s*+(?:{$value})|(?!\\s*+=)))*+>";
+
+        return self::replace("~(?:{$raw})(*SKIP)(*FAIL)|{$tag}~is", static fn(array $m): string => self::replace(
+            "~^<[a-z][^\\s/>]*+|[\\s/]++|({$name}\\s*+=\\s*+)({$value})|{$name}~i",
+            static function (array $a): string {
+                $value = $a[2] ?? '';
+                $text = $value !== '' && ($value[0] === '"' || $value[0] === "'") ? substr($value, 1, -1) : $value;
+                if (strpbrk($text, '"<>') === false && !str_ends_with($text, '=')) {
+                    return $a[0];
+                }
+                $text = strtr($text, ['"' => '&quot;', '<' => '&lt;', '>' => '&gt;']);
+
+                return ($a[1] ?? '') . '"' . (str_ends_with($text, '=') ? substr($text, 0, -1) . '&#61;' : $text) . '"';
+            },
+            $m[0],
+        ), $html);
+    }
+
+    /**
      * Applies $fn to the HTML outside <script>…</script> blocks only. Plugins embed markup in JS strings
      * (WooCommerce's variation gallery holds `<img width=\"600\" …>`); rewriting it breaks the script.
      *

@@ -43,5 +43,8 @@ Only the latest release gets security fixes. Update before you report, if you ca
   Joomla's CSRF token (Joomla).
 - **Joomla endpoint:** `com_ajax` with `plugin=edgeperf`, POST only, same validation and budget; the body
   is read with a hard limit (4 KB + 1 byte).
+- **Text that looks like markup:** authors can write quotes, `<` and attribute names inside an attribute. Before any
+  rewrite, such values are encoded (`Html::unambiguous`), so a pattern can only match a real attribute; a randomised
+  test compares what a browser reads before and after.
 - **HTML rewriting:** only on front-end GET requests; never in admin, AJAX, REST, feeds or the YOOtheme
   customizer; `<script>` blocks are never modified.
