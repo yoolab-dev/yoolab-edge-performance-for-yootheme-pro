@@ -1,7 +1,7 @@
 # Edge Performance's own e2e lab: WordPress, Joomla 6 and Joomla 5.4, each with YOOtheme Pro. Local only;
 # every credential here is a throwaway. Start and install with ./setup.sh, remove with
 # `./compose.sh down -v`. Separate from page-builder/sandbox, so other sessions are not disturbed.
-#   WordPress http://localhost:8780 · Joomla 6 http://localhost:8781 · Joomla 5.4 http://localhost:8782
+#   WordPress http://localhost:8780 · Joomla 6 http://localhost:8781 · Joomla 5.4 http://localhost:8783
 #   (admin / yootheme-local-123)
 # Gap vs. a real site: fresh installs without content, no HTTPS, one shared database server.
 name: edgeperf-lab
@@ -74,7 +74,7 @@ services:
   joomla54:
     <<: *joomla
     build: { context: ., dockerfile: Dockerfile.joomla54 } # 5.4.12, PHP 8.4
-    ports: ["127.0.0.1:8782:80"]
+    ports: ["127.0.0.1:8783:80"]
     environment: { <<: *joomla-env, JOOMLA_DB_NAME: joomla54 }
     volumes: [j54-html:/var/www/html]
 

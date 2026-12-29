@@ -50,7 +50,7 @@ joomla() { # <service> <port> <database>
 taskset -c 0-7 ./compose.sh up -d --build --wait db wordpress joomla joomla54 >/dev/null 2>&1
 wordpress & wp_pid=$!
 joomla joomla 8781 joomla6 & j6_pid=$!
-joomla joomla54 8782 joomla54 & j54_pid=$!
+joomla joomla54 8783 joomla54 & j54_pid=$!
 failed=0
 for pid in "$wp_pid" "$j6_pid" "$j54_pid"; do wait "$pid" || failed=1; done
 exit "$failed"
