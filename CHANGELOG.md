@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 — unreleased
+## 0.2.0 — 2026-12-29
 
 ### Changed
 
@@ -23,6 +23,7 @@
 - **Joomla: the largest image was often taken for "not an image"** when the first visit came before YOOtheme had
   stored its resized copy, and stayed without priority for 30 days. *Reset learned data* (tab *Learned*) after the
   update measures the pages again at once.
+
 ## 0.1.8 — 2026-12-29
 
 ### Security
