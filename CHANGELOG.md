@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.8 — 2026-12-29
+
+### Security
+
+- **WordPress 6.4 to 6.9: an author could make a page run JavaScript** (stored cross-site scripting). The plugin
+  rewrites image tags; a prepared text in an image's attributes, which these WordPress versions let contributors and
+  authors save, made it turn that text into an attribute such as `onerror`. WordPress 7.0 and newer, and Joomla's text
+  filter, already change such text before it reaches the plugin. The plugin now reads tags by the rules of the HTML
+  standard first. Affects versions up to 0.1.7. **Update; if you cannot, update WordPress to 7.0 or newer.**
+
 ## 0.1.7 — 2026-12-28
 
 ### Fixed
