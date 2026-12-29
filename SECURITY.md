@@ -15,6 +15,12 @@ Only the latest release gets security fixes. Update before you report, if you ca
 
 ## Scope notes
 
+- **Updates:** version, checksum and zip all come from this repository's releases over HTTPS. The checksum catches a
+  damaged or swapped file, not a takeover of the repository itself. The update file can only name a version: the
+  download address is built by the plugin and always points here.
+- **Faults:** errors are caught at every entry point and logged as one line (`"event":"failed"`), so a fault cannot be
+  used to take pages down; the public endpoint answers a plain 500 without details.
+
 - **Public endpoint:** `POST /wp-json/edgeperf/v1/beacon` accepts anonymous reports, because pages are
   cached and visitors are anonymous. Bodies over 4 KB are rejected; every field is validated against an
   allowlist (viewport class `m|d`, image file name pattern, offset 0–400, path starting with `/`, ≤ 200

@@ -20,6 +20,11 @@
             <file driver="mysql" charset="utf8">sql/uninstall.mysql.sql</file>
         </sql>
     </uninstall>
+    <update>
+        <schemas>
+            <schemapath type="mysql">sql/updates/mysql</schemapath>
+        </schemas>
+    </update>
     <files>
         <folder plugin="edgeperf">services</folder>
         <folder>src</folder>
@@ -78,4 +83,7 @@
             </fieldset>
         </fields>
     </config>
+    <updateservers>
+        <server type="extension" name="Yoolab Edge Performance for YOOtheme Pro">https://github.com/yoolab-dev/yoolab-edge-performance-for-yootheme-pro/releases/latest/download/edgeperf-joomla-update.xml</server>
+    </updateservers>
 </extension>

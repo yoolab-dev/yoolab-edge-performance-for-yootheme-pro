@@ -1,0 +1,56 @@
+// The life of a page in a browser: first visits teach the plugin, the next ones get the faster page.
+// run.sh fills SITE, URL and WANTED. Each visit has its own context (own storage).
+async main => {
+  const site = 'SITE', url = 'URL';
+  const results = [];
+  const check = (name, pass, detail = '') => results.push({ name: `${site} ${name}`, pass: !!pass, detail: pass ? '' : JSON.stringify(detail) });
+  const browser = main.context().browser();
+  // A runner that quietly falls back to Chrome would record a test that never ran.
+  const agent = await main.evaluate(() => navigator.userAgent);
+  const name = /Firefox\//.test(agent) ? 'firefox' : /Chrome\//.test(agent) ? 'chrome' : 'webkit';
+  check('runs in WANTED', name === 'WANTED', agent);
+  const sizes = { desktop: { width: 1280, height: 800 }, mobile: { width: 390, height: 800 } };
+
+  async function visit(name, viewport, wait = 0) {
+    const context = await browser.newContext({ viewport });
+    const page = await context.newPage();
+    const errors = [], beacons = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('response', r => { if (/edgeperf/.test(r.url()) && r.request().method() === 'POST') beacons.push(r.status()); });
+    const response = await page.goto(url, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.UIkit && window.UIkit._initialized !== false && document.querySelector('.uk-slideshow-items .uk-active'), null, { timeout: 8000 }).catch(() => {});
+    await page.waitForTimeout(500 + wait);
+    const seen = await page.evaluate(() => {
+      const uikit = [...document.scripts].find(s => /\/uikit(\.min)?\.js/.test(s.src));
+      const images = [...document.querySelectorAll('.tm-page img')];
+      const box = document.querySelector('.uk-slideshow-items').getBoundingClientRect();
+      return {
+        defer: uikit.defer, beacon: !!document.getElementById('edgeperf-beacon'), preinit: !!document.getElementById('edgeperf-preinit'),
+        first: images[0].getAttribute('fetchpriority'), firstLazy: images[0].loading, last: images[images.length - 1].loading,
+        slide: !!document.querySelector('.uk-slideshow-items .uk-active'), height: Math.round(box.height), loaded: images[0].naturalWidth > 0,
+      };
+    });
+    check(`${name}: page answers 200`, response.status() === 200, response.status());
+    check(`${name}: no script error`, errors.length === 0, errors);
+    check(`${name}: slideshow works`, seen.slide && seen.height > 100 && seen.loaded, seen);
+    // The slideshow must still answer to the visitor.
+    await page.evaluate(() => window.UIkit.slideshow('.uk-slideshow').show(1));
+    await page.waitForTimeout(900);
+    check(`${name}: slideshow moves`, await page.evaluate(() => document.querySelector('.uk-slideshow-items').children[1].classList.contains('uk-active')));
+    await context.close();
+    return { seen, beacons };
+  }
+
+  for (const [size, viewport] of Object.entries(sizes)) {
+    const first = await visit(`first visit, ${size}`, viewport, 3500);
+    check(`first visit, ${size}: measures`, first.seen.beacon, first.seen);
+    check(`first visit, ${size}: report stored`, first.beacons.length === 1 && first.beacons[0] === 204, first.beacons);
+  }
+  for (const [size, viewport] of Object.entries(sizes)) {
+    const { seen, beacons } = await visit(`next visit, ${size}`, viewport);
+    check(`next visit, ${size}: scripts deferred, layout prepared`, seen.defer && seen.preinit, seen);
+    check(`next visit, ${size}: largest image first, last one lazy`, seen.first === 'high' && seen.firstLazy !== 'lazy' && seen.last === 'lazy', seen);
+    check(`next visit, ${size}: nothing left to report`, beacons.length === 0, beacons);
+  }
+  return JSON.stringify(results);
+}

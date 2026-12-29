@@ -7,6 +7,7 @@ namespace Joomla\Plugin\System\EdgePerf\Extension;
 defined('_JEXEC') or exit;
 
 use EdgePerf\BeaconEndpoint;
+use EdgePerf\Guard;
 use EdgePerf\Joomla\PageCache;
 use EdgePerf\Joomla\Site;
 use EdgePerf\Joomla\Store;
@@ -27,6 +28,9 @@ use YOOtheme\Application;
 // Based on the YOOtheme Starter Plugin entry file (MIT, see NOTICE).
 final class EdgePerf extends CMSPlugin implements SubscriberInterface
 {
+    /** False while the plugin's files are incomplete (an interrupted update): then every handler stays out. */
+    private bool $ready = false;
+
     private ?Site $site = null;
 
     private ?PageCache $cache = null;
@@ -46,11 +50,22 @@ final class EdgePerf extends CMSPlugin implements SubscriberInterface
     public function onAfterInitialise(): void
     {
         // Always autoloadable: the options field needs our classes even when YOOtheme is not booted.
-        require_once dirname(__DIR__, 2) . '/vendor/autoload.php';
+        $autoload = dirname(__DIR__, 2) . '/vendor/autoload.php';
+        try {
+            // Requiring a missing file ends the request; no catch would see it.
+            is_file($autoload) || throw new \RuntimeException('Missing file: vendor/autoload.php');
+            require_once $autoload;
+            $this->ready = class_exists(Guard::class);
+        } catch (\Throwable $e) {
+            error_log('edgeperf ' . json_encode(['event' => 'failed', 'level' => 'error', 'where' => 'boot', 'error' => $e::class, 'message' => $e->getMessage()], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE));
+        }
     }
 
     public function onAfterRender(): void
     {
+        if (!$this->ready) {
+            return;
+        }
         $app = $this->getApplication();
         $input = $app->getInput();
         if (!$app->isClient('site') || !class_exists(Application::class, false)
@@ -58,18 +73,23 @@ final class EdgePerf extends CMSPlugin implements SubscriberInterface
             || $app->getDocument()?->getType() !== 'html') {
             return;
         }
-        $path = Uri::getInstance()->getPath();
-        $app->setBody($this->site()->render(
-            $app->getBody(),
-            $path === '' ? '/' : $path,
-            $this->settings(),
-            Uri::root() . 'index.php?option=com_ajax&group=system&plugin=edgeperf&format=raw',
-        ));
+        Guard::run('page', function () use ($app): void {
+            $path = Uri::getInstance()->getPath();
+            $app->setBody($this->site()->render(
+                $app->getBody(),
+                $path === '' ? '/' : $path,
+                $this->settings(),
+                Uri::root() . 'index.php?option=com_ajax&group=system&plugin=edgeperf&format=raw',
+            ));
+        });
     }
 
     /** Site: the beacon (public, validated, budgeted). Administrator: the options field's reset button. */
     public function onAjax(EventInterface $event): void
     {
+        if (!$this->ready) {
+            return;
+        }
         $app = $this->getApplication();
         if ($app->isClient('administrator')) {
             $user = $app->getIdentity();
@@ -88,7 +108,7 @@ final class EdgePerf extends CMSPlugin implements SubscriberInterface
             return;
         }
         $body = (string) file_get_contents('php://input', false, null, 0, BeaconEndpoint::MAX_BODY + 1);
-        $app->setHeader('status', (string) $this->site()->beacon($body), true);
+        $app->setHeader('status', (string) Guard::run('beacon', fn(): int => $this->site()->beacon($body), 500), true);
     }
 
     /** Saving this plugin's options changes every page: clear the page cache. */
@@ -97,18 +117,19 @@ final class EdgePerf extends CMSPlugin implements SubscriberInterface
         $args = $event->getArguments();
         $context = $args['context'] ?? $args[0] ?? '';
         $table = $args['subject'] ?? $args[1] ?? null;
-        if ($context !== 'com_plugins.plugin' || !is_object($table) || ($table->element ?? '') !== 'edgeperf') {
+        if (!$this->ready || $context !== 'com_plugins.plugin' || !is_object($table) || ($table->element ?? '') !== 'edgeperf') {
             return;
         }
         Log::event('settings.saved', []);
-        $this->cache()->purgeAll(true);
+        // The options are saved already: a purge that fails must not turn that into an error page.
+        Guard::run('purge', fn() => $this->cache()->purgeAll(true));
     }
 
     private function settings(): Settings
     {
         $values = [];
         foreach (['defer' => 1, 'lcp' => 1, 'beacon' => 1, 'font_fallback' => 1, 'font_preload' => 0, 'hold_paint' => 0, 'hold_slideshow' => 0] as $key => $default) {
-            $values[$key] = (int) $this->params->get($key, $default) === 1;
+            $values[$key] = in_array($this->params->get($key, $default), [1, '1', true], true);
         }
 
         return Settings::fromArray($values);
@@ -137,6 +158,6 @@ final class EdgePerf extends CMSPlugin implements SubscriberInterface
     {
         $plugin = PluginHelper::getPlugin('system', 'edgeperf');
 
-        return is_object($plugin) ? (int) ($plugin->id ?? 0) : 0;
+        return is_object($plugin) && is_numeric($plugin->id ?? null) ? (int) $plugin->id : 0;
     }
 }

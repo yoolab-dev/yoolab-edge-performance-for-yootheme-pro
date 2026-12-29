@@ -10,6 +10,7 @@ final class Log
     /** @param array<string, mixed> $fields */
     public static function event(string $event, array $fields): void
     {
-        error_log('edgeperf ' . json_encode(['event' => $event] + $fields, JSON_UNESCAPED_SLASHES));
+        // A field that cannot be encoded must not cost the whole line.
+        error_log('edgeperf ' . json_encode(['event' => $event] + $fields, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_PARTIAL_OUTPUT_ON_ERROR));
     }
 }

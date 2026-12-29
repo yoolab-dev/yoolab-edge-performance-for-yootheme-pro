@@ -45,7 +45,7 @@ final class Profile
         }
         $offsets = [];
         foreach (BeaconReport::VIEWPORTS as $vc) {
-            $samples = $data['offsets'][$vc] ?? [];
+            $samples = is_array($data['offsets'] ?? null) ? $data['offsets'][$vc] ?? [] : [];
             $offsets[$vc] = is_array($samples) ? array_values(array_filter($samples, 'is_int')) : [];
         }
         $pages = [];
@@ -68,8 +68,9 @@ final class Profile
             }
             $samples = [];
             foreach ($entry['samples'] as $sample) {
-                if (is_array($sample) && count($sample) === 3 && array_is_list($sample)) {
-                    $samples[] = [(float) $sample[0], (float) $sample[1], (float) $sample[2]];
+                $numbers = is_array($sample) && count($sample) === 3 && array_is_list($sample) ? array_filter($sample, 'is_numeric') : [];
+                if (count($numbers) === 3) {
+                    $samples[] = [(float) $numbers[0], (float) $numbers[1], (float) $numbers[2]];
                 }
             }
             if ($samples !== []) {

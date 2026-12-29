@@ -6,6 +6,7 @@ namespace EdgePerf\Wordpress;
 
 use EdgePerf\Log;
 use EdgePerf\BeaconEndpoint;
+use EdgePerf\Guard;
 use EdgePerf\Optimizer;
 use EdgePerf\Profile\Recorder;
 use EdgePerf\Settings;
@@ -51,23 +52,27 @@ final class Plugin
         if (!$this->eligible()) {
             return;
         }
-        ob_start(function (string $html): string {
-            $path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
-            $optimizer = new Optimizer(
-                $this->settings(),
-                $this->store->load(),
-                rest_url(self::REST_NAMESPACE . '/beacon'),
-                // The theme's URL and directory differ when WordPress lives in a subfolder or wp-content moved.
-                Stylesheets::reader(WP_CONTENT_DIR, (string) parse_url(content_url(), PHP_URL_PATH)),
-                $this->cssPublisher(),
-            );
-            $out = $optimizer->process($html, $path === '' ? '/' : $path, time());
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                Log::event('page', $optimizer->report);
-            }
+        ob_start(fn(string $html): string => Guard::run('page', fn(): string => $this->optimize($html), $html));
+    }
 
-            return $out;
-        });
+    private function optimize(string $html): string
+    {
+        $uri = $_SERVER['REQUEST_URI'] ?? '/';
+        $path = (string) parse_url(is_string($uri) ? $uri : '/', PHP_URL_PATH);
+        $optimizer = new Optimizer(
+            $this->settings(),
+            $this->store->load(),
+            rest_url(self::REST_NAMESPACE . '/beacon'),
+            // The theme's URL and directory differ when WordPress lives in a subfolder or wp-content moved.
+            Stylesheets::reader(WP_CONTENT_DIR, (string) parse_url(content_url(), PHP_URL_PATH)),
+            $this->cssPublisher(),
+        );
+        $out = $optimizer->process($html, $path === '' ? '/' : $path, time());
+        if (defined('WP_DEBUG') && WP_DEBUG) {
+            Log::event('page', $optimizer->report);
+        }
+
+        return $out;
     }
 
     public function registerRoute(): void
@@ -82,6 +87,11 @@ final class Plugin
     }
 
     public function beacon(\WP_REST_Request $request): \WP_REST_Response
+    {
+        return Guard::run('beacon', fn(): \WP_REST_Response => $this->record($request), new \WP_REST_Response(null, 500));
+    }
+
+    private function record(\WP_REST_Request $request): \WP_REST_Response
     {
         $out = BeaconEndpoint::handle($request->get_body(), new Recorder($this->store, new TransientBudget()), time());
         $result = $out['result'];

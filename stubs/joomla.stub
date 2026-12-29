@@ -28,6 +28,11 @@ namespace Joomla\Database {
         /** @param string|array<int, string> $values */
         public function values(string|array $values): static;
         public function delete(?string $table = null): static;
+        /**
+         * @template T
+         * @param T $value
+         * @param-out T $value
+         */
         public function bind(string $key, mixed &$value, string $dataType = ParameterType::STRING): static;
     }
 
@@ -152,7 +157,7 @@ namespace Joomla\CMS\Plugin {
     abstract class CMSPlugin
     {
         public \Joomla\Registry\Registry $params;
-        /** @param array<string, mixed> $config */
+        /** @param array<mixed> $config */
         public function __construct(\Joomla\Event\DispatcherInterface $dispatcher, array $config = []) {}
         public function getApplication(): \Joomla\CMS\Application\CMSApplication {}
         public function setApplication(\Joomla\CMS\Application\CMSApplication $application): void {}

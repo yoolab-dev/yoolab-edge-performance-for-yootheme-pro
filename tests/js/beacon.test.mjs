@@ -62,6 +62,9 @@ test('reports the LCP image file name for the requested viewport class', async (
 test('reads the file name from YOOtheme\'s image proxy URL', async () => {
   const { sent } = run({ lcpUrl: 'http://site.test/index.php?yootheme=cache/62/products-619e6701.webp&x=1' });
   assert.equal((await body(sent[0])).lcp, 'products-619e6701.webp');
+  const joomla = run({ lcpUrl: 'http://site.test/index.php/component/ajax?p=cache/20/s1-20cce7c3.webp&src=images/s1.png&hash=ac5ae360' });
+  assert.equal((await body(joomla.sent[0])).lcp, 's1-20cce7c3.webp');
+  assert.equal((await body(run({ lcpUrl: 'http://site.test/a/hero.jpg?p=5' }).sent[0])).lcp, 'hero.jpg');
 });
 
 test('reports a video or text LCP as not an image', async () => {

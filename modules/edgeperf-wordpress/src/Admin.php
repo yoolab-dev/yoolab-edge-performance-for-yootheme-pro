@@ -120,10 +120,9 @@ final class Admin
             echo '<table class="widefat striped" style="max-width:60em"><thead><tr><th>' . esc_html('Path') . '</th><th>' . esc_html('LCP image, mobile')
                 . '</th><th>' . esc_html('LCP image, desktop') . '</th><th>' . esc_html('Measured') . '</th></tr></thead><tbody>';
             foreach (array_slice($pages, 0, self::SHOWN_PAGES, true) as $path => $entries) {
-                $cell = static fn(?array $e): string => $e === null ? '—' : ($e['lcp'] === '' ? 'not an image' : $e['lcp']);
                 $t = max([0, ...array_column($entries, 't')]);
-                echo '<tr><td>' . esc_html((string) $path) . '</td><td>' . esc_html($cell($entries['m'] ?? null)) . '</td><td>'
-                    . esc_html($cell($entries['d'] ?? null)) . '</td><td>' . esc_html(gmdate('Y-m-d', $t)) . '</td></tr>';
+                echo '<tr><td>' . esc_html((string) $path) . '</td><td>' . esc_html(self::image($entries['m'] ?? null)) . '</td><td>'
+                    . esc_html(self::image($entries['d'] ?? null)) . '</td><td>' . esc_html(gmdate('Y-m-d', $t)) . '</td></tr>';
             }
             echo '</tbody></table>';
         }
@@ -147,5 +146,15 @@ final class Admin
     {
         wp_safe_redirect(admin_url('options-general.php?page=' . self::PAGE . '&edgeperf=' . $notice));
         exit;
+    }
+
+    /** @param array{lcp: string, t: int}|null $entry */
+    private static function image(?array $entry): string
+    {
+        return match ($entry['lcp'] ?? null) {
+            null => '—',
+            '' => 'not an image',
+            default => $entry['lcp'],
+        };
     }
 }

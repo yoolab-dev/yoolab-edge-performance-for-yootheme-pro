@@ -17,7 +17,8 @@ final class TransientBudget implements WriteBudget
     public function take(): bool
     {
         $key = 'edgeperf_budget_' . intdiv(time(), 60);
-        $used = (int) get_transient($key);
+        $used = get_transient($key);
+        $used = is_numeric($used) ? (int) $used : 0;
         if ($used >= self::LIMIT) {
             return false;
         }

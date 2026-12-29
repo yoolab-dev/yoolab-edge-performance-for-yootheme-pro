@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace EdgePerf\Wordpress;
 
+use EdgePerf\Guard;
 use EdgePerf\Stylesheets;
 
 /** Daily wp-cron run of Stylesheets::cleanup() on uploads/edgeperf. */
@@ -25,7 +26,7 @@ final class Housekeeping
     {
         $dir = self::dir();
         if ($dir !== null) {
-            Stylesheets::cleanup($dir, time());
+            Guard::run('cron.cleanup', static fn(): int => Stylesheets::cleanup($dir, time()));
         }
     }
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EdgePerf\Joomla;
 
 use EdgePerf\BeaconEndpoint;
+use EdgePerf\Guard;
 use EdgePerf\Log;
 use EdgePerf\Optimizer;
 use EdgePerf\Profile\Recorder;
@@ -43,13 +44,16 @@ final class Site
     {
         $out = BeaconEndpoint::handle($body, new Recorder(new DbProfileStore($this->store), new DbBudget($this->store)), time());
         $result = $out['result'];
-        if ($result?->purgeAll) {
-            $this->cache->purgeAll();
-        } elseif ($result?->purgePath !== null) {
-            $this->cache->purgeUrl(Uri::getInstance()->toString(['scheme', 'host', 'port']) . $result->purgePath);
-        }
-        $this->cache->runPending();
-        $this->housekeeping();
+        // The report is stored; what follows is upkeep and must not turn it into an error.
+        Guard::run('purge', function () use ($result): void {
+            if ($result?->purgeAll) {
+                $this->cache->purgeAll();
+            } elseif ($result?->purgePath !== null) {
+                $this->cache->purgeUrl(Uri::getInstance()->toString(['scheme', 'host', 'port']) . $result->purgePath);
+            }
+            $this->cache->runPending();
+        });
+        Guard::run('cleanup', $this->housekeeping(...));
 
         return $out['status'];
     }
