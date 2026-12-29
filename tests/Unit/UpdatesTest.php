@@ -18,7 +18,7 @@ function feed(array $changes = []): string
 beforeEach(function () {
     $GLOBALS['wp_test'] = ['response' => ['code' => 200, 'body' => feed()]];
     ini_set('error_log', '/dev/null');
-    $this->updates = new Updates(PLUGIN, REPO, 'edgeperf');
+    $this->updates = new Updates(PLUGIN, REPO, 'edgeperf', 'Yoolab Edge Performance for YOOtheme Pro');
     $this->check = fn(): mixed => $this->updates->check(false, ['UpdateURI' => REPO], PLUGIN);
 });
 

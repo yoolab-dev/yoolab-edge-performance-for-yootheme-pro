@@ -21,6 +21,7 @@ if (is_file(__DIR__ . '/modules/edgeperf-wordpress/src/Updates.php')) {
         plugin_basename(__FILE__),
         'https://github.com/yoolab-dev/yoolab-edge-performance-for-yootheme-pro',
         'edgeperf',
+        'Yoolab Edge Performance for YOOtheme Pro',
     ))->register();
 }
 
