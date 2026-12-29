@@ -32,6 +32,7 @@ for site in $sites; do
     forget "$site"
     code="$(cat "$here/page.e2e.js")"
     code="${code//SITE/$site}"
+    code="${code//WANTED/$browser}"
     code="${code/\'URL\'/\'"${base[$site]}$path"\'}"
     (cd "$work" && taskset -c 0-7 "$cli" -s="$session" run-code "$code") >"$work/out.txt" 2>&1 || true
     if ! json="$(grep -m1 -E '^"\[' "$work/out.txt" | jq -r fromjson)" || [[ -z "$json" ]]; then

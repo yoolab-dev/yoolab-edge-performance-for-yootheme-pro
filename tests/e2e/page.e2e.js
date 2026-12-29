@@ -1,10 +1,14 @@
 // The life of a page in a browser: first visits teach the plugin, the next ones get the faster page.
-// run.sh fills SITE and URL. Each visit has its own context (own storage).
+// run.sh fills SITE, URL and WANTED. Each visit has its own context (own storage).
 async main => {
   const site = 'SITE', url = 'URL';
   const results = [];
   const check = (name, pass, detail = '') => results.push({ name: `${site} ${name}`, pass: !!pass, detail: pass ? '' : JSON.stringify(detail) });
   const browser = main.context().browser();
+  // A runner that quietly falls back to Chrome would record a test that never ran.
+  const agent = await main.evaluate(() => navigator.userAgent);
+  const name = /Firefox\//.test(agent) ? 'firefox' : /Chrome\//.test(agent) ? 'chrome' : 'webkit';
+  check('runs in WANTED', name === 'WANTED', agent);
   const sizes = { desktop: { width: 1280, height: 800 }, mobile: { width: 390, height: 800 } };
 
   async function visit(name, viewport, wait = 0) {
