@@ -16,15 +16,32 @@
 
 defined('ABSPATH') || exit();
 
+// A damaged installation, after an interrupted update for example: the site goes on, the log and the owner are told. No
+// class of ours can be relied on here.
+$edgeperf_failed = static function (\Throwable $e): void {
+    static $told = false;
+    error_log('edgeperf ' . json_encode(['event' => 'failed', 'level' => 'error', 'where' => 'boot', 'error' => $e::class, 'message' => $e->getMessage(), 'at' => basename($e->getFile()) . ':' . $e->getLine()], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE));
+    $told || add_action('admin_notices', static function () {
+        if (current_user_can('activate_plugins')) {
+            echo '<div class="notice notice-error"><p>' . esc_html('Yoolab Edge Performance could not start, so pages may be served without it. The PHP error log has the reason; installing the plugin again usually repairs it.') . '</p></div>';
+        }
+    });
+    $told = true;
+};
+
 // First and on its own, so a release that breaks can still be replaced from the dashboard. Not in a WordPress.org build.
-if (is_file(__DIR__ . '/modules/edgeperf-wordpress/src/Updates.php')) {
-    require_once __DIR__ . '/modules/edgeperf-wordpress/src/Updates.php';
-    (new \EdgePerf\Wordpress\Updates(
-        plugin_basename(__FILE__),
-        'https://github.com/yoolab-dev/yoolab-edge-performance-for-yootheme-pro',
-        'edgeperf',
-        'Yoolab Edge Performance for YOOtheme Pro',
-    ))->register();
+try {
+    if (is_file(__DIR__ . '/modules/edgeperf-wordpress/src/Updates.php')) {
+        require_once __DIR__ . '/modules/edgeperf-wordpress/src/Updates.php';
+        (new \EdgePerf\Wordpress\Updates(
+            plugin_basename(__FILE__),
+            'https://github.com/yoolab-dev/yoolab-edge-performance-for-yootheme-pro',
+            'edgeperf',
+            'Yoolab Edge Performance for YOOtheme Pro',
+        ))->register();
+    }
+} catch (\Throwable $e) {
+    $edgeperf_failed($e);
 }
 
 // Scheduled events are re-created on the next load; uninstall.php removes the stored data.
@@ -64,7 +81,7 @@ register_deactivation_hook(__FILE__, function ($network_wide) {
 });
 
 // Based on the YOOtheme Starter Plugin entry file (MIT, see NOTICE).
-add_action('after_setup_theme', function () {
+add_action('after_setup_theme', function () use ($edgeperf_failed) {
     // YOOtheme Pro is not the active theme: stay inert.
     if (!class_exists(\YOOtheme\Application::class, false)) {
         return;
@@ -74,15 +91,19 @@ add_action('after_setup_theme', function () {
         foreach (['/vendor/autoload.php', '/modules/edgeperf-wordpress/bootstrap.php'] as $file) {
             // Requiring a missing file ends the request; no catch would see it.
             is_file(__DIR__ . $file) || throw new \RuntimeException('Missing file: ' . $file);
-            require __DIR__ . $file;
         }
-    } catch (\Throwable $e) {
-        // A damaged installation: the site goes on without the plugin. No class of ours can be relied on here.
-        error_log('edgeperf ' . json_encode(['event' => 'failed', 'level' => 'error', 'where' => 'boot', 'error' => $e::class, 'message' => $e->getMessage(), 'at' => basename($e->getFile()) . ':' . $e->getLine()], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE));
-        add_action('admin_notices', function () {
-            if (current_user_can('activate_plugins')) {
-                echo '<div class="notice notice-error"><p>' . esc_html('Yoolab Edge Performance could not start, so pages are served without it. The PHP error log has the reason; installing the plugin again usually repairs it.') . '</p></div>';
+        $loader = require __DIR__ . '/vendor/autoload.php';
+        // On a page, a damaged class costs only its own effect. In the dashboard it would break the settings screen halfway:
+        // there it is all of them, or the notice.
+        if (is_admin() && $loader instanceof \Composer\Autoload\ClassLoader) {
+            foreach ($loader->getClassMap() as $class => $file) {
+                if (str_starts_with($class, 'EdgePerf\\') && !class_exists($class) && !interface_exists($class)) {
+                    throw new \RuntimeException('Missing file: ' . basename($file));
+                }
             }
-        });
+        }
+        (require __DIR__ . '/modules/edgeperf-wordpress/bootstrap.php') === true || throw new \RuntimeException('Missing part of bootstrap.php');
+    } catch (\Throwable $e) {
+        $edgeperf_failed($e);
     }
 }, 20);
