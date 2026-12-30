@@ -63,5 +63,15 @@ forget() { # <site>: nothing learned, nothing saved
 profile() { # <site>: what was learned, as JSON
     if [[ "$1" == wordpress ]]; then wp option get edgeperf_profile --format=json; else sql "$1" "SELECT value FROM #__edgeperf_store WHERE name = 'profile'"; fi
 }
+token() { grep -oE 'name="[0-9a-f]{32}"' | head -1 | cut -d'"' -f2; } # Joomla's form token, from a page on stdin
+sign_in() { # <site> <cookie file>, as the administrator
+    local admin="${base[$1]}/administrator/index.php"
+    if [[ "$1" == wordpress ]]; then
+        curl -s -o /dev/null -c "$2" -b 'wordpress_test_cookie=WP%20Cookie%20check' -d 'log=admin&pwd=yootheme-local-123&testcookie=1' "${base[$1]}/wp-login.php"
+    else
+        curl -s -L -o /dev/null -b "$2" -c "$2" --data-urlencode username=admin --data-urlencode passwd=yootheme-local-123 \
+            -d option=com_login -d task=login -d "$(curl -s -c "$2" "$admin" | token)=1" "$admin"
+    fi
+}
 log_since() { compose logs --since "$2" "$1" 2>&1; } # <site> <time>: the web server's and PHP's log
 now() { date -u +%FT%TZ; }

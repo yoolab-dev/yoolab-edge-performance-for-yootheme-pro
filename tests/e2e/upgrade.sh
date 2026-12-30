@@ -55,9 +55,7 @@ publish() { # <site>: puts the later release where the site will look for it
 }
 joomla_update() { # <site>: Extensions → Update, as an administrator; prints the page's messages
     local admin="${base[$1]}/administrator/index.php" jar="$work/$1.cookies" id
-    token() { grep -oE 'name="[0-9a-f]{32}"' | head -1 | cut -d'"' -f2; }
-    [[ -s "$jar" ]] || curl -s -L -o /dev/null -b "$jar" -c "$jar" --data-urlencode username=admin --data-urlencode passwd=yootheme-local-123 \
-        -d option=com_login -d task=login -d "$(curl -s -c "$jar" "$admin" | token)=1" "$admin"
+    [[ -s "$jar" ]] || sign_in "$1" "$jar"
     compose exec -T -u www-data "$1" php cli/joomla.php update:extensions:check -n >/dev/null
     id="$(sql "$1" "SELECT update_id FROM #__updates WHERE element = 'edgeperf' AND version = '$later'")"
     [[ -n "$id" ]] || { echo "no update offered"; return; }
