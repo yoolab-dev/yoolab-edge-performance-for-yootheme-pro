@@ -1,11 +1,13 @@
 <?php
 /**
  * Plugin Name: Yoolab Edge Performance for YOOtheme Pro
+ * Plugin URI: https://github.com/yoolab-dev/yoolab-edge-performance-for-yootheme-pro
  * Description: Deferred UIkit without layout shift, and LCP-aware image loading learned from real visits, for YOOtheme Pro.
  * Version: {{VERSION}}
- * Author: Lucas C.S.
- * Author URI: https://github.com/lucascouts
+ * Author: Yoolab
+ * Author URI: https://yoolab.dev
  * License: MIT
+ * License URI: https://opensource.org/license/mit
  * Text Domain: edgeperf
  * Requires at least: 6.4
  * Requires PHP: 8.4
