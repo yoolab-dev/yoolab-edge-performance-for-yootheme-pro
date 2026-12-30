@@ -5,7 +5,7 @@
 #
 # Usage: [BROWSER=chrome|firefox|webkit] tests/e2e/run.sh [wordpress|joomla|joomla54|all]
 # PLAYWRIGHT_CLI must drive that browser; for Firefox and WebKit "gate.sh record" sets it.
-# VERSION=0.2.0 tests the zips of that version already in dist/ instead of building 0.0.0-dev.
+# VERSION=0.3.0 tests the zips of that version already in dist/ instead of building 0.0.0-dev.
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"

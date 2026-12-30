@@ -2,7 +2,7 @@
 # The lab's WordPress as a network of two sites: deactivating and deleting the plugin must reach both. The lab's database
 # and wp-config.php are put back at the end.
 #
-# Usage: [VERSION=0.2.0] tests/e2e/network.sh
+# Usage: [VERSION=0.3.0] tests/e2e/network.sh
 # VERSION tests the zip of that version already in dist/ instead of building 0.0.0-dev.
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh

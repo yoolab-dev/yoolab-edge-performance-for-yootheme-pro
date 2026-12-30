@@ -4,7 +4,7 @@
 #   WordPress  the real LiteSpeed Cache on OpenLiteSpeed: deactivate as an administrator does, then delete
 #   Joomla     its own page cache, on a site in two languages: a report on a page of each; then uninstall
 #
-# Usage: [VERSION=0.2.0] tests/e2e/caches.sh [wordpress|joomla|joomla54|all]
+# Usage: [VERSION=0.3.0] tests/e2e/caches.sh [wordpress|joomla|joomla54|all]
 # VERSION tests the zips of that version already in dist/ instead of building 0.0.0-dev.
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
