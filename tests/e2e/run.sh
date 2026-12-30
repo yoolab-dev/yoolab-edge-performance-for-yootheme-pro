@@ -3,14 +3,14 @@
 # lets only scripts and styles with its nonce run), then the faults (faults.sh).
 # One run at a time: it resets what the sites have learned.
 #
-# Usage: [BROWSER=chrome|firefox|webkit] tests/e2e/run.sh [wordpress|joomla|joomla54|all]
+# Usage: [BROWSER=chrome|firefox|webkit] tests/e2e/run.sh [wordpress|joomla|all]
 # PLAYWRIGHT_CLI must drive that browser; for Firefox and WebKit "gate.sh record" sets it.
 # VERSION=0.3.0 tests the zips of that version already in dist/ instead of building 0.0.0-dev.
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 sites="${1:-all}"
-[[ "$sites" != all ]] || sites="wordpress joomla joomla54"
+[[ "$sites" != all ]] || sites="wordpress joomla"
 version="${VERSION:-0.0.0-dev}"
 browser="${BROWSER:-chrome}"
 cli="${PLAYWRIGHT_CLI:-$HOME/.claude/node_modules/.bin/playwright-cli}"

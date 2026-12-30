@@ -6,7 +6,7 @@
 #      counts those as failed; of its results only PHP errors and memory count here. Instead: every page view must succeed,
 #      a measurement gets 204 or 429 and nothing else, no more than the limit is stored, and the stored profile stays small.
 #
-# Usage: STRESS=<path of the load test script> tests/e2e/stress.sh <wordpress|joomla|joomla54> [more options for it]
+# Usage: STRESS=<path of the load test script> tests/e2e/stress.sh <wordpress|joomla> [more options for it]
 # The script gets --container, --off, --on and --url or --targets; it runs vegeta and compares errors, times, memory.
 set -euo pipefail
 self="$(readlink -f "${BASH_SOURCE[0]}")"
@@ -24,7 +24,7 @@ if [[ "${1:-}" == switch ]]; then # <site> <0|1>
     exit
 fi
 
-site="${1:?wordpress, joomla or joomla54}"
+site="${1:?wordpress or joomla}"
 shift
 [[ -x "${STRESS:-}" ]] || { echo "stress: set STRESS to the load test script" >&2; exit 2; }
 work="$(mktemp -d)"

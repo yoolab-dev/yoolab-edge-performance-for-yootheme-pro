@@ -2,14 +2,13 @@
 # Shared by run.sh, faults.sh and upgrade.sh. Start the lab first: tests/e2e/lab/setup.sh
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
-declare -A base=([wordpress]=http://localhost:8780 [joomla]=http://localhost:8781 [joomla54]=http://localhost:8783)
-declare -A database=([joomla]=joomla6 [joomla54]=joomla54)
+declare -A base=([wordpress]=http://localhost:8780 [joomla]=http://localhost:8781)
 failed=0
 passed=0
 
 compose() { "$here/lab/compose.sh" "$@"; }
 wp() { compose run --rm -T wp-cli wp "$@" 2>/dev/null; }
-sql() { compose exec -T db mariadb -uroot -plab-local "${database[$1]}" -N -e "${2//#__/$(prefix "$1")}"; }
+sql() { compose exec -T db mariadb -uroot -plab-local joomla6 -N -e "${2//#__/$(prefix "$1")}"; }
 prefix() { compose exec -T "$1" php -r 'include "configuration.php"; echo (new JConfig)->dbprefix;'; }
 check() { # <name> <command...>: one line per check
     local name="$1"
@@ -63,6 +62,16 @@ forget() { # <site>: nothing learned, nothing saved
 }
 profile() { # <site>: what was learned, as JSON
     if [[ "$1" == wordpress ]]; then wp option get edgeperf_profile --format=json; else sql "$1" "SELECT value FROM #__edgeperf_store WHERE name = 'profile'"; fi
+}
+token() { grep -oE 'name="[0-9a-f]{32}"' | head -1 | cut -d'"' -f2; } # Joomla's form token, from a page on stdin
+sign_in() { # <site> <cookie file>, as the administrator
+    local admin="${base[$1]}/administrator/index.php"
+    if [[ "$1" == wordpress ]]; then
+        curl -s -o /dev/null -c "$2" -b 'wordpress_test_cookie=WP%20Cookie%20check' -d 'log=admin&pwd=yootheme-local-123&testcookie=1' "${base[$1]}/wp-login.php"
+    else
+        curl -s -L -o /dev/null -b "$2" -c "$2" --data-urlencode username=admin --data-urlencode passwd=yootheme-local-123 \
+            -d option=com_login -d task=login -d "$(curl -s -c "$2" "$admin" | token)=1" "$admin"
+    fi
 }
 log_since() { compose logs --since "$2" "$1" 2>&1; } # <site> <time>: the web server's and PHP's log
 now() { date -u +%FT%TZ; }

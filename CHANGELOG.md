@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.3.1 — 2026-12-30
+
+### Changed
+
+- **WordPress 7.2 or Joomla 6.2.2 is now required**, the latest versions today (it was WordPress 6.7 and Joomla 5.4). A site on an
+  older version keeps the plugin it has and gets no more updates, security fixes included, until it updates its CMS. Neither CMS
+  installs this version on an older one.
+
+### Fixed
+
+An update that stops halfway can leave the plugin with a file missing or cut short. Visitors were meant to notice nothing, but
+some files did more damage. Installing the plugin again repairs all of these cases.
+
+- **Joomla: the plugin's options ended in an error 500**, so its switches could not be reached. They open and can be saved now.
+- **Joomla: the whole site ended in an error 500**, the administrator area too, when the plugin's main file was the damaged one. The
+  site now goes on without the plugin.
+- **WordPress: the whole site went down**, the dashboard too, when the file that looks for updates was cut short. The site now goes on,
+  and the dashboard says that the plugin could not start and what repairs it.
+- **WordPress: the settings screen stopped halfway** without a reason. The dashboard now shows a notice instead.
+- Joomla: the line in the PHP error log names the damaged file.
+
 ## 0.3.0 — 2026-12-30
 
 ### Changed
