@@ -8,9 +8,9 @@ namespace EdgePerf;
 final class Beacon
 {
     /** @param list<string> $needs e.g. ['lcp:m', 'off:d'] */
-    public static function tag(string $endpoint, array $needs): string
+    public static function tag(string $endpoint, array $needs, string $nonce = ''): string
     {
-        return '<script id="edgeperf-beacon"' . Html::KEEP_SCRIPT . ' data-endpoint="' . htmlspecialchars($endpoint, ENT_QUOTES)
+        return '<script id="edgeperf-beacon"' . Html::nonce($nonce) . Html::KEEP_SCRIPT . ' data-endpoint="' . htmlspecialchars($endpoint, ENT_QUOTES)
             . '" data-needs="' . htmlspecialchars(implode(' ', $needs), ENT_QUOTES) . '">' . InlineScript::code('beacon') . "</script>\n";
     }
 }

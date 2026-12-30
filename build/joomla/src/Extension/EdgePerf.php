@@ -75,11 +75,13 @@ final class EdgePerf extends CMSPlugin implements SubscriberInterface
         }
         Guard::run('page', function () use ($app): void {
             $path = Uri::getInstance()->getPath();
+            $nonce = $app->get('csp_nonce'); // set by System - HTTP Headers
             $app->setBody($this->site()->render(
                 $app->getBody(),
                 $path === '' ? '/' : $path,
                 $this->settings(),
                 Uri::root() . 'index.php?option=com_ajax&group=system&plugin=edgeperf&format=raw',
+                is_string($nonce) ? $nonce : '',
             ));
         });
     }

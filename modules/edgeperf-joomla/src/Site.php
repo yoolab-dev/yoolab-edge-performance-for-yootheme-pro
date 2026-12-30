@@ -24,7 +24,7 @@ final class Site
         private readonly PageCache $cache,
     ) {}
 
-    public function render(string $html, string $path, Settings $settings, string $endpoint): string
+    public function render(string $html, string $path, Settings $settings, string $endpoint, string $nonce = ''): string
     {
         $base = rtrim(Uri::root(true), '/');
         $optimizer = new Optimizer(
@@ -34,6 +34,7 @@ final class Site
             // Stylesheet URLs carry the site's base path (subfolder installs); files live under JPATH_ROOT.
             Stylesheets::reader(JPATH_ROOT, $base),
             Stylesheets::publisher(JPATH_ROOT . '/' . self::MEDIA, $base . '/' . self::MEDIA),
+            $nonce,
         );
 
         return $optimizer->process($html, $path, time());

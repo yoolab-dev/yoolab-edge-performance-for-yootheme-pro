@@ -75,6 +75,7 @@ final class BeaconReport
                 && is_string($f['f'] ?? null) && preg_match('/^[A-Za-z0-9 _-]{1,60}$/', $f['f'])
                 && is_string($f['w'] ?? null) && preg_match('/^[1-9]00$/', $f['w'])
                 && in_array($f['s'] ?? null, ['normal', 'italic'], true);
+            // beacon.js leaves out fonts beyond the same limits.
             $size = $ok ? self::between($f['sa'] ?? null, 50, 150) : null;
             $ascent = $ok ? self::between($f['a'] ?? null, 60, 180) : null;
             $descent = $ok ? self::between($f['d'] ?? null, 5, 70) : null;

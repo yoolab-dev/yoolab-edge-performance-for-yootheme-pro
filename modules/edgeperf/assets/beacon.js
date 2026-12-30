@@ -76,8 +76,10 @@
             c.font = style + ' ' + weight + ' 100px Arial';
             var fallback = c.measureText(sample);
             var size = fallback.width ? web.width / fallback.width : 0;
-            if (size < 0.3 || size > 3 || !web.fontBoundingBoxAscent) return;
-            out.push({ f: family, w: weight, s: style, sa: round(size * 100), a: round(web.fontBoundingBoxAscent / size), d: round(web.fontBoundingBoxDescent / size) });
+            var sa = round(size * 100), a = round(web.fontBoundingBoxAscent / size), d = round(web.fontBoundingBoxDescent / size);
+            // The limits of BeaconReport.php, which refuses the whole report for one font outside them.
+            if (!(sa >= 50 && sa <= 150 && a >= 60 && a <= 180 && d >= 5 && d <= 70)) return;
+            out.push({ f: family, w: weight, s: style, sa: sa, a: a, d: d });
         });
         return out;
     }

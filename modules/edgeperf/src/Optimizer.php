@@ -31,6 +31,7 @@ final class Optimizer
     /**
      * @param (callable(string): ?string)|null $readCss
      * @param (callable(string, string): ?string)|null $publish
+     * @param string $nonce of the site's Content-Security-Policy, for our own inline scripts and style; '' without one
      */
     public function __construct(
         private readonly Settings $settings,
@@ -38,6 +39,7 @@ final class Optimizer
         private readonly string $beaconEndpoint,
         ?callable $readCss = null,
         ?callable $publish = null,
+        private readonly string $nonce = '',
     ) {
         $this->readCss = $readCss === null ? null : \Closure::fromCallable($readCss);
         $this->publish = $publish === null ? null : \Closure::fromCallable($publish);
@@ -84,7 +86,7 @@ final class Optimizer
         if ($this->settings->holdSlideshow) { // after the LCP hints, which it may move to the first slide
             $slides = new HoldSlideshow();
             $files = array_filter([$this->known($path, 'm'), $this->known($path, 'd')], 'is_string');
-            $html = $slides->apply($html, array_values($files));
+            $html = $slides->apply($html, array_values($files), $this->nonce);
             $this->report['hold_slideshow'] = $slides->held;
         }
 
@@ -111,7 +113,7 @@ final class Optimizer
             $needs = array_values(array_filter($needs, static fn(string $n): bool => !str_starts_with($n, 'font:')));
         }
         if ($needs !== []) {
-            $html = Html::beforeBodyEnd($html, Beacon::tag($this->beaconEndpoint, $needs));
+            $html = Html::beforeBodyEnd($html, Beacon::tag($this->beaconEndpoint, $needs, $this->nonce));
             $this->report['beacon'] = $needs;
         }
 
@@ -132,7 +134,7 @@ final class Optimizer
         if ($this->readCss !== null && $themePath !== null) {
             $css .= PreinitLayout::marginGapCss(($this->readCss)($themePath) ?? '');
         }
-        $html = Html::beforeHeadEnd($html, '<style id="edgeperf-preinit">' . $css . "</style>\n");
+        $html = Html::beforeHeadEnd($html, '<style id="edgeperf-preinit"' . Html::nonce($this->nonce) . '>' . $css . "</style>\n");
         $this->report['defer'] = true;
         $this->report['reordered'] = $defer->reordered;
         $this->report['preinit'] = $layout->stats;

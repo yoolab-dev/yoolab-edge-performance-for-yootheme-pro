@@ -29,6 +29,12 @@ final class Html
      */
     public const KEEP_SCRIPT = ' data-edgeperf data-no-defer="1" data-no-optimize="1" data-cfasync="false"';
 
+    /** The attribute that lets an inline script or style run under the site's Content-Security-Policy; '' without one. */
+    public static function nonce(string $nonce): string
+    {
+        return $nonce === '' ? '' : ' nonce="' . htmlspecialchars($nonce, ENT_QUOTES) . '"';
+    }
+
     /**
      * preg_replace(_callback) that never loses the page. PCRE gives up on very long tags (from about 1 MB, an
      * image pasted into the text as base64) and returns null; Optimizer then serves the page as it was.

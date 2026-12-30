@@ -29,6 +29,7 @@ date="$(date -u -d "@$epoch" +%Y-%m-%d)"
 dist="${DIST:-$root/dist}"
 repo="https://github.com/yoolab-dev/yoolab-edge-performance-for-yootheme-pro"
 wp_tested="7.2" # newest WordPress the release was tested on
+severity=0      # of the vulnerability this version fixes: 0 none, 1 low, 2 medium, 3 high, 4 critical (Joomla's <security>)
 
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
     echo "build: invalid version '$version'" >&2
@@ -47,7 +48,9 @@ update_json() {
     echo "build: $dist/edgeperf-wordpress-update.json"
 }
 
-# The Joomla update file (manifest <updateservers>), attached to the release in the same way.
+# The Joomla update file (manifest <updateservers>), attached to the release in the same way. The last security release
+# (bin/last-security-release.xml, if there was one with an update file) stays listed after this one: Joomla then marks the
+# update as a security fix for sites that skipped it, and still offers it to a site whose PHP is too old for this one.
 update_xml() {
     local zip="edgeperf-joomla-$version.zip"
     cat >"$dist/edgeperf-joomla-update.xml" <<XML
@@ -68,7 +71,9 @@ update_xml() {
         <sha512>$(sha512sum "$dist/$zip" | cut -d' ' -f1)</sha512>
         <targetplatform name="joomla" version="(5\.4|6\.\d)"/>
         <php_minimum>$(header 'Requires PHP')</php_minimum>
+        <security>$severity</security>
     </update>
+$(cat "$root/bin/last-security-release.xml" 2>/dev/null || true)
 </updates>
 XML
     echo "build: $dist/edgeperf-joomla-update.xml"
@@ -127,8 +132,17 @@ stage() {
     echo "build: $dist/edgeperf-$package-$version.zip"
 }
 
-wordpress() { stage wordpress edgeperf edgeperf-wordpress && update_json && sbom wordpress; }
-joomla() { stage joomla edgeperf edgeperf-joomla && update_xml && sbom joomla; }
+# One command per line: joined with &&, bash ignores "set -e" inside them and a failed step goes unnoticed.
+wordpress() {
+    stage wordpress edgeperf edgeperf-wordpress
+    update_json
+    sbom wordpress
+}
+joomla() {
+    stage joomla edgeperf edgeperf-joomla
+    update_xml
+    sbom joomla
+}
 
 case "$target" in
     wordpress | joomla) "$target" ;;

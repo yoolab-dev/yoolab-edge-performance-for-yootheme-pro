@@ -24,9 +24,11 @@ function run({ width = 412, needs = 'lcp:m', lcpUrl = '/c/hero-1.webp', style = 
         getContext: () => {
           const ctx = { font: '' };
           // Fake metrics: the web font is 60% as wide as Arial and has ascent 90 / descent 30 at 100px.
-          ctx.measureText = () => (ctx.font.includes('Arial')
-            ? { width: 1000, fontBoundingBoxAscent: 91, fontBoundingBoxDescent: 21 }
-            : { width: 600, fontBoundingBoxAscent: 90, fontBoundingBoxDescent: 30 });
+          ctx.measureText = () => {
+            if (ctx.font.includes('Arial')) return { width: 1000, fontBoundingBoxAscent: 91, fontBoundingBoxDescent: 21 };
+            const [width, ascent, descent] = fonts.find((f) => f.metrics && ctx.font.includes(`"${f.family}"`))?.metrics ?? [600, 90, 30];
+            return { width, fontBoundingBoxAscent: ascent, fontBoundingBoxDescent: descent };
+          };
           return ctx;
         },
       }),
@@ -107,4 +109,22 @@ test('measures loaded web fonts against Arial, skipping unsafe or unloaded faces
   ];
   const { sent } = run({ width: 1440, needs: 'font:d', fonts });
   assert.deepEqual(await body(sent[0]), { v: 1, path: '/news/', vc: 'd', fonts: [{ f: 'Sofia Sans', w: '700', s: 'normal', sa: 60, a: 150, d: 50 }] });
+});
+
+test('one odd font does not cost the report: the server takes what is left', async () => {
+  const face = (family, metrics) => ({ family, weight: '400', style: 'normal', status: 'loaded', metrics });
+  // Width, ascent and descent at 100px; Arial is 1000 wide. The server's limits: size 50-150, ascent 60-180, descent 5-70.
+  const fonts = [
+    face('Narrowest', [500, 30, 2.5]), face('Widest', [1500, 270, 105]),
+    face('Too narrow', [490, 60, 15]), face('Too wide', [1510, 150, 40]),
+    face('Flat', [1000, 59, 20]), face('Tall', [1000, 181, 20]), face('No descent', [1000, 90, 4]), face('Deep', [1000, 90, 71]),
+  ];
+  const { sent } = run({ width: 1440, needs: 'font:d', fonts });
+  const report = await sent[0].blob.text();
+  assert.deepEqual(JSON.parse(report).fonts.map((f) => f.f), ['Narrowest', 'Widest']);
+  const accepted = execFileSync('php', ['-r', 'require "vendor/autoload.php"; echo count(EdgePerf\\Profile\\BeaconReport::fromArray(json_decode($argv[1], true))->fonts);', '--', report], {
+    cwd: new URL('../..', import.meta.url).pathname,
+    encoding: 'utf8',
+  });
+  assert.equal(accepted, '2');
 });

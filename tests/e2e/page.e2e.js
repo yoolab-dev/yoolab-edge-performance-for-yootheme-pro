@@ -14,6 +14,16 @@ async main => {
   async function visit(name, viewport, wait = 0) {
     const context = await browser.newContext({ viewport });
     const page = await context.newPage();
+    // One font of the site is far wider than Arial: the server refuses its measures, and must still get the others.
+    await page.addInitScript(() => addEventListener('DOMContentLoaded', () => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync('@font-face { font-family: "Odd font"; src: local("Arial"), local("Liberation Sans"), local("DejaVu Sans"); size-adjust: 200% }');
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+      // Text uses it, as on a real site: Firefox drops loaded fonts early in its first visit after a start, and loads only used ones again.
+      const text = document.body.appendChild(document.createElement('p'));
+      text.textContent = 'Odd font';
+      text.style.cssText = 'position: absolute; top: 0; opacity: 0; font-family: "Odd font"';
+    }));
     const errors = [], beacons = [];
     page.on('pageerror', e => errors.push(e.message));
     page.on('response', r => { if (/edgeperf/.test(r.url()) && r.request().method() === 'POST') beacons.push(r.status()); });
@@ -25,7 +35,8 @@ async main => {
       const images = [...document.querySelectorAll('.tm-page img')];
       const box = document.querySelector('.uk-slideshow-items').getBoundingClientRect();
       return {
-        defer: uikit.defer, beacon: !!document.getElementById('edgeperf-beacon'), preinit: !!document.getElementById('edgeperf-preinit'),
+        defer: uikit.defer, beacon: !!document.getElementById('edgeperf-beacon'), preinit: !!document.getElementById('edgeperf-preinit')?.sheet, // no sheet when a Content-Security-Policy blocks it
+        odd: [...document.fonts].some(f => /Odd font/.test(f.family) && f.status === 'loaded'),
         first: images[0].getAttribute('fetchpriority'), firstLazy: images[0].loading, last: images[images.length - 1].loading,
         slide: !!document.querySelector('.uk-slideshow-items .uk-active'), height: Math.round(box.height), loaded: images[0].naturalWidth > 0,
       };
@@ -43,7 +54,7 @@ async main => {
 
   for (const [size, viewport] of Object.entries(sizes)) {
     const first = await visit(`first visit, ${size}`, viewport, 3500);
-    check(`first visit, ${size}: measures`, first.seen.beacon, first.seen);
+    check(`first visit, ${size}: measures`, first.seen.beacon && first.seen.odd, first.seen);
     check(`first visit, ${size}: report stored`, first.beacons.length === 1 && first.beacons[0] === 204, first.beacons);
   }
   for (const [size, viewport] of Object.entries(sizes)) {
