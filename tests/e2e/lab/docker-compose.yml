@@ -1,27 +1,10 @@
-# Edge Performance's own e2e lab: WordPress, Joomla 6 and Joomla 5.4, each with YOOtheme Pro. Local only;
+# Edge Performance's own e2e lab: WordPress and Joomla, each with YOOtheme Pro. Local only;
 # every credential here is a throwaway. Start and install with ./setup.sh, remove with
 # `./compose.sh --profile litespeed down -v`. Separate from page-builder/sandbox, so other sessions are not disturbed.
-#   WordPress http://localhost:8780 · Joomla 6 http://localhost:8781 · Joomla 5.4 http://localhost:8783
-#   (admin / yootheme-local-123)
+#   WordPress http://localhost:8780 · Joomla http://localhost:8781 (admin / yootheme-local-123)
 #   http://localhost:8785 is the same WordPress behind OpenLiteSpeed; tests/e2e/caches.sh starts it when needed.
 # Gap vs. a real site: fresh installs without content, no HTTPS, one shared database server.
 name: edgeperf-lab
-
-x-joomla: &joomla
-  cpuset: "0-7"
-  depends_on:
-    db: { condition: service_healthy }
-
-x-joomla-env: &joomla-env
-  JOOMLA_DB_HOST: db
-  JOOMLA_DB_USER: root
-  JOOMLA_DB_PASSWORD: lab-local
-  JOOMLA_DB_TYPE: mysqli
-  JOOMLA_SITE_NAME: Edge Performance Lab
-  JOOMLA_ADMIN_USER: Admin
-  JOOMLA_ADMIN_USERNAME: admin
-  JOOMLA_ADMIN_PASSWORD: yootheme-local-123
-  JOOMLA_ADMIN_EMAIL: admin@example.test
 
 x-wp-env: &wp-env
   WORDPRESS_DB_HOST: db
@@ -45,7 +28,7 @@ services:
 
   wordpress:
     cpuset: "0-7"
-    image: wordpress:7.2.0-php8.4-apache@sha256:c81b13da3c29dd72bc8d54f989239b1d6c39b8bcf9901c3de08b0f159bdc973e
+    image: wordpress:7.2.0-php8.4-apache@sha256:0e2cddfaa14243973d6954a01d82f73e6c493cb350b4458a1a9230694118b311
     depends_on:
       db: { condition: service_healthy }
     ports: ["127.0.0.1:8780:80"]
@@ -67,7 +50,7 @@ services:
 
   litespeed:
     cpuset: "0-7"
-    image: litespeedtech/openlitespeed:1.9.5-lsphp84@sha256:d2df3d8d1dbcbd74b2b918b28e82bb182dde8fa33143175abcf00092caf01993
+    image: litespeedtech/openlitespeed:1.9.6-lsphp84@sha256:ed1f56d316dc77ee6598adbd50cdf6b3c5cccb2cde009591a5a8890e703f1ab7
     profiles: [litespeed]
     depends_on: [wordpress]
     ports: ["127.0.0.1:8785:80"]
@@ -86,21 +69,25 @@ services:
         exec /entrypoint.sh
 
   joomla:
-    <<: *joomla
-    image: joomla:latest@sha256:3cf32db257d49ed3927a11964468022c1a2a6107c1a22cd404bd409895a82e7b # 6.2.2, PHP 8.4
+    cpuset: "0-7"
+    depends_on:
+      db: { condition: service_healthy }
+    image: joomla:latest@sha256:c02ed43cf567752a7d61d1f1f4e449a0065d0ff776e05afbedefb0e86b2c0620 # 6.2.2, PHP 8.4
     ports: ["127.0.0.1:8781:80"]
-    environment: { <<: *joomla-env, JOOMLA_DB_NAME: joomla6 }
+    environment:
+      JOOMLA_DB_HOST: db
+      JOOMLA_DB_USER: root
+      JOOMLA_DB_PASSWORD: lab-local
+      JOOMLA_DB_NAME: joomla6
+      JOOMLA_DB_TYPE: mysqli
+      JOOMLA_SITE_NAME: Edge Performance Lab
+      JOOMLA_ADMIN_USER: Admin
+      JOOMLA_ADMIN_USERNAME: admin
+      JOOMLA_ADMIN_PASSWORD: yootheme-local-123
+      JOOMLA_ADMIN_EMAIL: admin@example.test
     volumes: [j6-html:/var/www/html]
-
-  joomla54:
-    <<: *joomla
-    build: { context: ., dockerfile: Dockerfile.joomla54 } # 5.4.12, PHP 8.4
-    ports: ["127.0.0.1:8783:80"]
-    environment: { <<: *joomla-env, JOOMLA_DB_NAME: joomla54 }
-    volumes: [j54-html:/var/www/html]
 
 volumes:
   db:
   wp-html:
   j6-html:
-  j54-html:

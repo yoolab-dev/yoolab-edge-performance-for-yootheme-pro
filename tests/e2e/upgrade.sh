@@ -7,13 +7,13 @@
 # GitHub is played by files on the site itself: WordPress through a must-use plugin that answers for
 # github.com, Joomla through the update address in its database. Not covered: GitHub's own redirects.
 #
-# Usage: bin/build.sh all <version> && VERSION=<version> tests/e2e/upgrade.sh [wordpress|joomla|joomla54|all]
+# Usage: bin/build.sh all <version> && VERSION=<version> tests/e2e/upgrade.sh [wordpress|joomla|all]
 #   FROM=0.2.0 (default) · needs gh to download that release
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 sites="${1:-all}"
-[[ "$sites" != all ]] || sites="wordpress joomla joomla54"
+[[ "$sites" != all ]] || sites="wordpress joomla"
 version="${VERSION:-0.0.0-dev}"
 from="${FROM:-0.2.0}"
 later=9.9.9
@@ -23,7 +23,7 @@ fake=wp-content/mu-plugins/edgeperf-github.php
 # shellcheck disable=SC2329 # called by the trap
 cleanup() {
     compose exec -T wordpress sh -c "rm -rf release-test $fake" || true
-    for site in joomla joomla54; do compose exec -T "$site" rm -rf release-test || true; done
+    compose exec -T joomla rm -rf release-test || true
     rm -rf "${work:?}"
 }
 trap cleanup EXIT

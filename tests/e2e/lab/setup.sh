@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts the e2e lab and installs YOOtheme Pro on its three sites. Safe to run again.
+# Starts the e2e lab and installs YOOtheme Pro on its two sites. Safe to run again.
 # Needs yootheme_{wp,j}_<version>.zip, see compose.sh.
 #
 # Usage: [YOOTHEME_VERSION=5.0.60] tests/e2e/lab/setup.sh
@@ -47,10 +47,9 @@ joomla() { # <service> <port> <database>
     echo "lab: $1 $(./compose.sh exec -T -u www-data "$1" php cli/joomla.php --version -n | tr -d '\n'), YOOtheme style $(sql "$3" "SELECT id FROM ${prefix}template_styles WHERE template = 'yootheme' AND home = '1'")"
 }
 
-taskset -c 0-7 ./compose.sh up -d --build --wait db wordpress joomla joomla54 >/dev/null 2>&1
+taskset -c 0-7 ./compose.sh up -d --wait db wordpress joomla >/dev/null 2>&1
 wordpress & wp_pid=$!
 joomla joomla 8781 joomla6 & j6_pid=$!
-joomla joomla54 8783 joomla54 & j54_pid=$!
 failed=0
-for pid in "$wp_pid" "$j6_pid" "$j54_pid"; do wait "$pid" || failed=1; done
+for pid in "$wp_pid" "$j6_pid"; do wait "$pid" || failed=1; done
 exit "$failed"

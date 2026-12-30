@@ -2,7 +2,7 @@
 # What a visitor sees when the plugin breaks: the page, without the plugin's changes, and one log line for the
 # owner. Each fault is undone again, also when the script stops halfway.
 #
-# Usage: tests/e2e/faults.sh <wordpress|joomla|joomla54> <page path>   (run.sh installs the plugin and the page)
+# Usage: tests/e2e/faults.sh <wordpress|joomla> <page path>   (run.sh installs the plugin and the page)
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"

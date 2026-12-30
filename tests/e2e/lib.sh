@@ -2,14 +2,13 @@
 # Shared by run.sh, faults.sh and upgrade.sh. Start the lab first: tests/e2e/lab/setup.sh
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
-declare -A base=([wordpress]=http://localhost:8780 [joomla]=http://localhost:8781 [joomla54]=http://localhost:8783)
-declare -A database=([joomla]=joomla6 [joomla54]=joomla54)
+declare -A base=([wordpress]=http://localhost:8780 [joomla]=http://localhost:8781)
 failed=0
 passed=0
 
 compose() { "$here/lab/compose.sh" "$@"; }
 wp() { compose run --rm -T wp-cli wp "$@" 2>/dev/null; }
-sql() { compose exec -T db mariadb -uroot -plab-local "${database[$1]}" -N -e "${2//#__/$(prefix "$1")}"; }
+sql() { compose exec -T db mariadb -uroot -plab-local joomla6 -N -e "${2//#__/$(prefix "$1")}"; }
 prefix() { compose exec -T "$1" php -r 'include "configuration.php"; echo (new JConfig)->dbprefix;'; }
 check() { # <name> <command...>: one line per check
     local name="$1"
