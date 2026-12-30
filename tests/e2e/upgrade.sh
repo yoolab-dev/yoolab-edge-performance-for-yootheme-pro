@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Upgrade test on the lab's sites, the way a site owner does it:
-#   1. the published release FROM is installed, saves settings and learns a page;
+#   1. the published release FROM is installed, saves settings and learns a page; the zip in dist/ is refused while the CMS
+#      says it is older than the minimum;
 #   2. the zip in dist/ is installed over it: still active, settings and learned data kept, new code running;
 #   3. a made-up later version is offered by the update file and installed by the CMS's own updater, and a
 #      package that does not match its checksum is refused.
@@ -8,20 +9,21 @@
 # github.com, Joomla through the update address in its database. Not covered: GitHub's own redirects.
 #
 # Usage: bin/build.sh all <version> && VERSION=<version> tests/e2e/upgrade.sh [wordpress|joomla|all]
-#   FROM=0.2.0 (default) · needs gh to download that release
+#   FROM=0.3.0 (default) · needs gh to download that release
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 sites="${1:-all}"
 [[ "$sites" != all ]] || sites="wordpress joomla"
 version="${VERSION:-0.0.0-dev}"
-from="${FROM:-0.2.0}"
+from="${FROM:-0.3.0}"
 later=9.9.9
 repo=yoolab-dev/yoolab-edge-performance-for-yootheme-pro
 work="$(mktemp -d)"
 fake=wp-content/mu-plugins/edgeperf-github.php
 # shellcheck disable=SC2329 # called by the trap
 cleanup() {
+    for site in wordpress joomla; do older "$site" 0 || true; done
     compose exec -T wordpress sh -c "rm -rf release-test $fake" || true
     compose exec -T joomla rm -rf release-test || true
     rm -rf "${work:?}"
@@ -38,6 +40,15 @@ installed() { # <site>: version as the CMS sees it, and whether it is on
         echo "$(wp plugin get edgeperf --field=version) $(wp plugin get edgeperf --field=status)"
     else
         sql "$1" "SELECT CONCAT(JSON_UNQUOTE(JSON_EXTRACT(manifest_cache, '\$.version')), IF(enabled = 1, ' active', ' inactive')) FROM #__extensions WHERE element = 'edgeperf' AND folder = 'system'"
+    fi
+}
+older() { # <site> <1|0>: the CMS says it runs a version below the plugin's minimum, or its own again
+    local file=wp-includes/version.php edit="s/^\\\$wp_version = .*/\\\$wp_version = '7.1.9';/"
+    [[ "$1" == wordpress ]] || { file=libraries/src/Version.php edit='s/MAJOR_VERSION = .*;/MAJOR_VERSION = 6;/; s/MINOR_VERSION = .*;/MINOR_VERSION = 2;/; s/PATCH_VERSION = .*;/PATCH_VERSION = 1;/'; }
+    if [[ "$2" == 1 ]]; then
+        compose exec -T "$1" sh -c "cp -p $file /tmp/edgeperf-version && sed -i \"$edit\" $file"
+    else
+        compose exec -T "$1" sh -c "[ ! -f /tmp/edgeperf-version ] || { cp -p /tmp/edgeperf-version $file && rm /tmp/edgeperf-version; }"
     fi
 }
 settings() { # <site>
@@ -86,6 +97,11 @@ for site in $sites; do
     check "$site $from learns" [ "$(report "$site")" = 204 ]
     before="$(settings "$site")"
     learned="$(profile "$site")"
+
+    older "$site" 1
+    install_zip "$site" "$root/dist/edgeperf-$kind-$version.zip" || true
+    older "$site" 0
+    check "$site below the minimum: $version is refused, $from stays" [ "$(installed "$site")" = "$from active" ]
 
     since="$(now)"
     install_zip "$site" "$root/dist/edgeperf-$kind-$version.zip"

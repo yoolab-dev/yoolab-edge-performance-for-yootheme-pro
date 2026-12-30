@@ -1,5 +1,5 @@
 <?php
-// Signatures of the Joomla 5/6 API this plugin calls (subset; avoids a Joomla dependency).
+// Signatures of the Joomla 6 API this plugin calls (subset; avoids a Joomla dependency).
 
 namespace {
     const JPATH_ROOT = '/';

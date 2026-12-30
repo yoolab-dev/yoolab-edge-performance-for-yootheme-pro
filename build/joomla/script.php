@@ -50,7 +50,7 @@ return new class () implements InstallerScriptInterface {
         $old = match (true) {
             $type === 'uninstall' => null,
             PHP_VERSION_ID < 80400 => 'PHP 8.4 or newer (this site runs ' . PHP_VERSION . ')',
-            version_compare(JVERSION, '5.4', '<') => 'Joomla 5.4 or newer (this site runs ' . JVERSION . ')',
+            version_compare(JVERSION, '6.2.2', '<') => 'Joomla 6.2.2 or newer (this site runs ' . JVERSION . ')',
             default => null,
         };
         if ($old === null) {
