@@ -6,8 +6,10 @@ namespace Joomla\Plugin\System\EdgePerf\Extension;
 
 defined('_JEXEC') or exit;
 
+use Composer\Autoload\ClassLoader;
 use EdgePerf\BeaconEndpoint;
 use EdgePerf\Guard;
+use EdgePerf\Joomla\Field\LearnedField;
 use EdgePerf\Joomla\PageCache;
 use EdgePerf\Joomla\Site;
 use EdgePerf\Joomla\Store;
@@ -51,13 +53,22 @@ final class EdgePerf extends CMSPlugin implements SubscriberInterface
     {
         // Always autoloadable: the options field needs our classes even when YOOtheme is not booted.
         $autoload = dirname(__DIR__, 2) . '/vendor/autoload.php';
+        $loader = null;
         try {
             // Requiring a missing file ends the request; no catch would see it.
             is_file($autoload) || throw new \RuntimeException('Missing file: vendor/autoload.php');
-            require_once $autoload;
-            $this->ready = class_exists(Guard::class);
+            $loader = require $autoload;
+            // Guard keeps the faults of all other classes in. Joomla itself loads LearnedField, outside of it.
+            foreach ($this->getApplication()->isClient('site') ? [Guard::class] : [Guard::class, LearnedField::class] as $class) {
+                class_exists($class) || throw new \RuntimeException('Missing class: ' . $class);
+            }
+            $this->ready = true;
         } catch (\Throwable $e) {
-            error_log('edgeperf ' . json_encode(['event' => 'failed', 'level' => 'error', 'where' => 'boot', 'error' => $e::class, 'message' => $e->getMessage()], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE));
+            // With our classes out of reach, Joomla's options form shows an empty field instead of ending in an error.
+            if ($loader instanceof ClassLoader) {
+                $loader->unregister();
+            }
+            error_log('edgeperf ' . json_encode(['event' => 'failed', 'level' => 'error', 'where' => 'boot', 'error' => $e::class, 'message' => $e->getMessage(), 'at' => basename($e->getFile()) . ':' . $e->getLine()], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE));
         }
     }
 
@@ -122,9 +133,11 @@ final class EdgePerf extends CMSPlugin implements SubscriberInterface
         if (!$this->ready || $context !== 'com_plugins.plugin' || !is_object($table) || ($table->element ?? '') !== 'edgeperf') {
             return;
         }
-        Log::event('settings.saved', []);
-        // The options are saved already: a purge that fails must not turn that into an error page.
-        Guard::run('purge', fn() => $this->cache()->purgeAll(true));
+        // The options are saved already: a fault here must not turn that into an error page.
+        Guard::run('purge', function (): void {
+            Log::event('settings.saved', []);
+            $this->cache()->purgeAll(true);
+        });
     }
 
     private function settings(): Settings
