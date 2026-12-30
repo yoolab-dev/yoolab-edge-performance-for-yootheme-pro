@@ -7,6 +7,7 @@ namespace EdgePerf\Joomla;
 use EdgePerf\Log;
 use EdgePerf\PendingPurges;
 use Joomla\CMS\Cache\CacheControllerFactoryInterface;
+use Joomla\CMS\Language\LanguageHelper;
 
 /**
  * Joomla's own page cache (System - Page Cache, cache group "page"). A page's entry is keyed by
@@ -37,7 +38,10 @@ final class PageCache
 
             return;
         }
-        $this->controller()->remove(md5(serialize([$url])), 'page');
+        // Joomla keeps an entry per language too. This request, a visitor's report, has the site's default one, not the page's.
+        foreach (array_keys(LanguageHelper::getKnownLanguages(JPATH_SITE)) as $language) {
+            $this->controller(['language' => $language])->remove(md5(serialize([$url])), 'page');
+        }
         Log::event('cache.purged', ['scope' => 'pages', 'count' => 1, 'plugins' => ['Joomla Page Cache']]);
     }
 
@@ -108,8 +112,9 @@ final class PageCache
         Log::event('cache.purge_deferred', ['scope' => $scope, 'count' => 1, 'queued' => $pending->all ? 'all' : count($pending->items), 'due' => $pending->due]);
     }
 
-    private function controller(): \Joomla\CMS\Cache\CacheController
+    /** @param array<string, string> $options */
+    private function controller(array $options = []): \Joomla\CMS\Cache\CacheController
     {
-        return $this->factory->createCacheController('output', ['defaultgroup' => 'page']);
+        return $this->factory->createCacheController('output', ['defaultgroup' => 'page'] + $options);
     }
 }

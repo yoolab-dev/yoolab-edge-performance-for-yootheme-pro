@@ -17,7 +17,7 @@ final class Store
 
     public function get(string $name): ?string
     {
-        $query = $this->db->getQuery(true)
+        $query = $this->db->createQuery()
             ->select($this->db->quoteName('value'))
             ->from($this->db->quoteName(self::TABLE))
             ->where($this->db->quoteName('name') . ' = :name')
@@ -35,7 +35,7 @@ final class Store
 
             return;
         }
-        $query = $this->db->getQuery(true)
+        $query = $this->db->createQuery()
             ->insert($this->db->quoteName(self::TABLE))
             ->columns($this->db->quoteName(['name', 'value', 'updated']))
             ->values(':name, :value, :updated')
@@ -51,7 +51,7 @@ final class Store
 
     public function delete(string $name): void
     {
-        $query = $this->db->getQuery(true)
+        $query = $this->db->createQuery()
             ->delete($this->db->quoteName(self::TABLE))
             ->where($this->db->quoteName('name') . ' = :name')
             ->bind(':name', $name);
@@ -60,7 +60,7 @@ final class Store
 
     private function update(string $name, string $value, int $now): void
     {
-        $query = $this->db->getQuery(true)
+        $query = $this->db->createQuery()
             ->update($this->db->quoteName(self::TABLE))
             ->set([$this->db->quoteName('value') . ' = :value', $this->db->quoteName('updated') . ' = :updated'])
             ->where($this->db->quoteName('name') . ' = :name')

@@ -38,7 +38,7 @@ final class HoldSlideshow
      *
      * @param list<string> $lcpFiles measured LCP file names of this page
      */
-    public function apply(string $html, array $lcpFiles = []): string
+    public function apply(string $html, array $lcpFiles = [], string $nonce = ''): string
     {
         $body = stripos($html, '<body');
         if ($body === false || !preg_match_all(self::SLIDESHOW, $html, $shows, PREG_OFFSET_CAPTURE | PREG_SET_ORDER, $body)) {
@@ -52,7 +52,7 @@ final class HoldSlideshow
             $html = $this->hold($html, $show[0][0], $show[0][1], Html::ukOptions($show[1][0] ?? ''), $show[0][1] > $top && $show[0][1] < $fold, $lcpFiles);
         }
 
-        return $this->held === 0 ? $html : Html::beforeBodyEnd($html, '<script id="edgeperf-hold-slideshow"' . Html::KEEP_SCRIPT . '>'
+        return $this->held === 0 ? $html : Html::beforeBodyEnd($html, '<script id="edgeperf-hold-slideshow"' . Html::nonce($nonce) . Html::KEEP_SCRIPT . '>'
             . InlineScript::code('hold-slideshow') . "</script>\n");
     }
 

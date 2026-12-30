@@ -35,7 +35,7 @@ Three switches are **off by default**; measure before enabling them:
 ## Requirements
 
 YOOtheme Pro 5.0.60 or newer (5.0.x) as the active theme: older versions have a known remote code
-execution hole (CVE-2026-154967) in YOOtheme itself; WordPress 6.4+ or Joomla 5/6 (tested on 6.2); PHP 8.4+, MySQL/MariaDB
+execution hole (CVE-2026-154967) in YOOtheme itself; WordPress 6.7+ or Joomla 5.4/6; PHP 8.4+, MySQL/MariaDB
 on Joomla. Without YOOtheme Pro the plugin is inert.
 
 ## Updates
@@ -59,7 +59,21 @@ add_filter('edgeperf_settings', fn (array $v) => ['font_preload' => false] + $v)
 
 Stored data: options `edgeperf_profile` (not autoloaded) and `edgeperf_settings`, published stylesheets
 in `uploads/edgeperf/` (deleted after 30 days unused, by a daily wp-cron task). Uninstalling the plugin
-removes all of it.
+removes all of it, on every site of a network.
+
+## Privacy
+
+Nothing that identifies a visitor is stored: no cookie, no IP address, no browser name.
+
+- **Sent:** while something about a page is still unknown, the visitor's browser reports once to your own site: the page's
+  address without the query (`/news/`), narrow or wide window, the file name of the largest image, the header height, and the
+  names and measures of the web fonts.
+- **Kept on your site:** those values, for the last 1000 pages, each with the time of the measurement. They are measured again
+  after 30 days, and go with *Reset learned data* or with the plugin.
+- **Kept in the browser:** a note in the session storage that the page was measured (`edgeperf:/news/:m`), until the tab is closed.
+
+*Learn from visits* off: none of this happens. WordPress shows a text for your privacy policy under **Settings → Privacy →
+Policy Guide**.
 
 ## Joomla
 
@@ -70,8 +84,9 @@ users only, CSRF token checked).
 - Beacon endpoint: `index.php?option=com_ajax&group=system&plugin=edgeperf&format=raw` (POST only).
 - Stored data: table `#__edgeperf_store` (profile, write budget, timestamps), published stylesheets in
   `media/edgeperf/` (unused copies deleted after 30 days, checked at most daily on a beacon request).
-  Uninstalling drops the table and the files.
-- **System - Page Cache:** the entry of a page whose LCP changed is removed; offsets or font metrics
+  Uninstalling drops the table and the files, and empties Joomla's page cache.
+- **Content-Security-Policy:** with the nonce of *System - HTTP Headers* on, the plugin's inline scripts and style carry it.
+- **System - Page Cache:** the entry of a page whose LCP changed is removed, in every language; offsets or font metrics
   changes clear the page cache (at most once per 10 minutes); saving the plugin options clears it. If
   another plugin adds parts to the page-cache key, that page's entry is not found and simply expires
   (15 minutes by default).
@@ -84,6 +99,8 @@ composer check        # Pint, PHPStan level 10, TypeScript check of the scripts,
 bin/build.sh all 0.0.0-dev   # dist/: both zips, their update files, SBOMs and SHA256SUMS
 tests/e2e/lab/setup.sh       # WordPress, Joomla 6 and 5.4 with YOOtheme Pro (needs its zips)
 tests/e2e/run.sh             # a page's life in a browser, then injected faults
+tests/e2e/caches.sh          # LiteSpeed Cache and Joomla's page cache: learning, deactivating, deleting
+tests/e2e/network.sh         # WordPress network: deactivating and deleting reach every site
 tests/e2e/upgrade.sh         # published release → this one → a later one, through each CMS's updater
 ```
 
@@ -96,6 +113,11 @@ All commands are pinned to CPU cores 0-7 (`taskset`). Speed measurements: see `p
   metrics). Each page is purged at most once per 10 minutes, and the whole cache at most once per 10
   minutes; a purge held back by that limit runs when the 10 minutes end (WordPress: wp-cron; Joomla: the
   next visit's beacon). Other page caches: clear them after the first days of learning.
+- **Before you delete the plugin:** cached pages link its copy of theme.css, which goes with it; a page left in a cache would
+  lose its style. Deactivating the plugin (WordPress) empties the three caches above, and uninstalling it (Joomla) empties
+  *System - Page Cache*. Empty any other cache yourself, after deactivating and before deleting: another plugin's, your
+  host's, a CDN that stores pages. In a WordPress network this includes a cache plugin that is active on single sites only.
+  A cache that keeps pages for more than 30 days needs the same now and then, because unused copies are deleted after that.
 - **Their JS optimisers:** our scripts carry `data-edgeperf data-no-defer="1" data-no-optimize="1"
   data-cfasync="false"`, which LiteSpeed Cache and Cloudflare Rocket Loader honour; WP Rocket's delay JS
   is told to skip `data-edgeperf`; the LCP image and the images of a waiting slideshow carry

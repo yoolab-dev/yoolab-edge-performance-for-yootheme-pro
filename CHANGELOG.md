@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **WordPress 6.7 or newer is required** (it was 6.4).
+- **Joomla 5.4 or newer is required.** Older versions no longer get security fixes; the installer now refuses them.
+- WordPress suggests a text about the plugin for your privacy policy (*Settings → Privacy → Policy Guide*), and the README says
+  what is measured, what is kept and for how long.
+
+### Fixed
+
+- **Pages could lose their style after the plugin was deleted.** Pages stored by a page cache kept a link to a stylesheet that
+  went with the plugin, for as long as the cache kept them. Deactivating the plugin now empties LiteSpeed Cache, FlyingPress and
+  WP Rocket, and uninstalling it on Joomla empties Joomla's page cache. Another cache: empty it before you delete the plugin.
+- **Joomla with a strict Content-Security-Policy:** the browser blocked the plugin's script and style, so the plugin learned
+  nothing. They now carry the nonce of *System - HTTP Headers*.
+- **One unusual font no longer costs the whole measurement.** On a site with a very narrow or very wide font, the
+  report was refused: the page was measured again and again, and nothing was kept.
+- **Joomla sites in several languages:** a stored page in another language than the default one kept its old version after a visit
+  had measured it, until the page cache expired. It is now renewed at once.
+- **WordPress networks (multisite):** deactivating and deleting the plugin cleaned only one site. Now every site is cleaned.
+- Joomla can show when an update fixes a vulnerability.
+
 ## 0.2.0 — 2026-12-29
 
 ### Changed

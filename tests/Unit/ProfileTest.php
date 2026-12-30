@@ -223,6 +223,16 @@ describe('Optimizer', function () {
             ->not->toContain('edgeperf-beacon');
     });
 
+    it('gives its own inline scripts and style the nonce of the site\'s Content-Security-Policy, and nothing else', function () use ($page, $profile) {
+        $slides = '<div class="uk-section"><div uk-slideshow><div class="uk-slideshow-items"><div><img src="/c/1.webp"></div><div><img src="/c/2.webp"></div></div></div></div>';
+        $html = $page('<div id="tm-main">' . $slides . '<script id="edgeperf-mine">x()</script><style id="edgeperf-mine"></style></div>');
+        $out = (new Optimizer(new Settings(holdSlideshow: true), $profile(), '/b', nonce: 'aB+/="<'))->process($html, '/', 0);
+        preg_match_all('/<(?:script|style) id="([^"]+)" nonce="aB\+\/=&quot;&lt;"/', $out, $m);
+        expect($m[1])->toBe(['edgeperf-preinit', 'edgeperf-hold-slideshow', 'edgeperf-beacon'])
+            ->and(substr_count($out, 'nonce='))->toBe(3);
+        expect((new Optimizer(new Settings(holdSlideshow: true), $profile(), '/b'))->process($html, '/', 0))->not->toContain('nonce=');
+    });
+
     it('leaves non-YOOtheme pages and the customizer preview alone', function () use ($page, $profile) {
         $o = new Optimizer(new Settings(), $profile(), '/b');
         $plain = '<html><head><script src="/uikit.min.js"></script></head><body>x</body></html>';

@@ -3,6 +3,7 @@
 
 namespace {
     const JPATH_ROOT = '/';
+    const JPATH_SITE = '/';
 }
 
 namespace Joomla\Database {
@@ -38,7 +39,7 @@ namespace Joomla\Database {
 
     interface DatabaseInterface
     {
-        public function getQuery(bool $new = false): QueryInterface;
+        public function createQuery(): QueryInterface;
         public function setQuery(QueryInterface|string $query, int $offset = 0, int $limit = 0): static;
         public function loadResult(): mixed;
         public function execute(): bool;
@@ -92,8 +93,6 @@ namespace Joomla\Event {
         /** @return array<int|string, mixed> */
         public function getArguments(): array;
     }
-
-    interface DispatcherInterface {}
 }
 
 namespace Joomla\Registry {
@@ -137,6 +136,7 @@ namespace Joomla\CMS\Document {
 namespace Joomla\CMS\Application {
     class CMSApplication
     {
+        public function get(string $name, mixed $default = null): mixed {}
         public function getIdentity(): ?\Joomla\CMS\User\User {}
         public function getInput(): \Joomla\Input\Input {}
         public function isClient(string $identifier): bool {}
@@ -158,7 +158,7 @@ namespace Joomla\CMS\Plugin {
     {
         public \Joomla\Registry\Registry $params;
         /** @param array<mixed> $config */
-        public function __construct(\Joomla\Event\DispatcherInterface $dispatcher, array $config = []) {}
+        public function __construct(array $config = []) {}
         public function getApplication(): \Joomla\CMS\Application\CMSApplication {}
         public function setApplication(\Joomla\CMS\Application\CMSApplication $application): void {}
     }
@@ -167,6 +167,14 @@ namespace Joomla\CMS\Plugin {
     {
         public static function getPlugin(string $type, ?string $plugin = null): mixed {}
         public static function isEnabled(string $type, ?string $plugin = null): bool {}
+    }
+}
+
+namespace Joomla\CMS\Language {
+    class LanguageHelper
+    {
+        /** @return array<string, array<string, mixed>> by language tag */
+        public static function getKnownLanguages(string $basePath): array {}
     }
 }
 

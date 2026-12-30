@@ -85,3 +85,11 @@ function wp_remote_retrieve_body(array|WP_Error $response): string {}
 function get_site_transient(string $transient): mixed {}
 function download_url(string $url, int $timeout = 300, bool $signature_verification = false): string|WP_Error {}
 function wp_delete_file(string $file): bool {}
+/**
+ * @param array<string, mixed> $args
+ * @return list<int> with fields => ids
+ */
+function get_sites(array $args = []): array {}
+function switch_to_blog(int $new_blog_id): true {}
+function restore_current_blog(): bool {}
+function wp_add_privacy_policy_content(string $plugin_name, string $policy_text): void {}

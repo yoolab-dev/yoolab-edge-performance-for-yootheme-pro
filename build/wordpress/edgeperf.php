@@ -7,7 +7,7 @@
  * Author URI: https://github.com/lucascouts
  * License: MIT
  * Text Domain: edgeperf
- * Requires at least: 6.4
+ * Requires at least: 6.7
  * Requires PHP: 8.4
  * Update URI: https://github.com/yoolab-dev/yoolab-edge-performance-for-yootheme-pro
  */
@@ -26,11 +26,39 @@ if (is_file(__DIR__ . '/modules/edgeperf-wordpress/src/Updates.php')) {
 }
 
 // Scheduled events are re-created on the next load; uninstall.php removes the stored data.
-register_deactivation_hook(__FILE__, function () {
-    wp_clear_scheduled_hook('edgeperf_cleanup');
-    wp_clear_scheduled_hook('edgeperf_purge_all');
-    wp_clear_scheduled_hook('edgeperf_purge_pending');
-    delete_option('edgeperf_purge_pending'); // its wp-cron run is gone too
+register_deactivation_hook(__FILE__, function ($network_wide) {
+    $each_site = static function (callable $run) use ($network_wide): void {
+        if (!$network_wide) {
+            $run();
+
+            return;
+        }
+        foreach (get_sites(['fields' => 'ids', 'number' => 0]) as $site) {
+            switch_to_blog($site);
+            $run();
+            restore_current_blog();
+        }
+    };
+    $each_site(static function (): void {
+        wp_clear_scheduled_hook('edgeperf_cleanup');
+        wp_clear_scheduled_hook('edgeperf_purge_all');
+        wp_clear_scheduled_hook('edgeperf_purge_pending');
+        delete_option('edgeperf_purge_pending'); // its wp-cron run is gone too
+    });
+
+    // Cached pages link a stylesheet that goes with the plugin's files, so they go first. Not before WordPress has stored that
+    // the plugin is off, which it does after this hook: a visit in between would put a page of ours back in the cache.
+    add_action($network_wide ? 'update_site_option_active_sitewide_plugins' : 'update_option_active_plugins', static function () use ($each_site): void {
+        try {
+            // Not loaded yet when YOOtheme Pro is not the active theme; missing in a damaged installation.
+            if (is_file(__DIR__ . '/vendor/autoload.php')) {
+                require_once __DIR__ . '/vendor/autoload.php';
+                $each_site(static fn() => (new \EdgePerf\Wordpress\CachePlugins())->purgeAll(true));
+            }
+        } catch (\Throwable $e) {
+            error_log('edgeperf ' . json_encode(['event' => 'failed', 'level' => 'error', 'where' => 'deactivation', 'error' => $e::class, 'message' => $e->getMessage()], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE));
+        }
+    });
 });
 
 // Based on the YOOtheme Starter Plugin entry file (MIT, see NOTICE).

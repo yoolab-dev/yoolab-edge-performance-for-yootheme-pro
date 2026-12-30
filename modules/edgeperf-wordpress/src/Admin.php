@@ -27,8 +27,19 @@ final class Admin
         add_action('admin_menu', function (): void {
             add_options_page('Edge Performance', 'Edge Performance', 'manage_options', self::PAGE, [$this, 'render']);
         });
+        add_action('admin_init', [$this, 'suggestPrivacyText']);
         add_action('admin_post_edgeperf_save', [$this, 'save']);
         add_action('admin_post_edgeperf_reset', [$this, 'reset']);
+    }
+
+    /** Settings → Privacy → Policy Guide. Says what beacon.js, Profile and TransientBudget do: change it with them. */
+    public function suggestPrivacyText(): void
+    {
+        wp_add_privacy_policy_content('Yoolab Edge Performance for YOOtheme Pro', '<p class="privacy-policy-tutorial">'
+            . esc_html('The plugin stores nothing that identifies a visitor: no cookie, no IP address, no browser name. It does use the browser\'s session storage and send a measurement to this site, so you may want to mention it. With "Learn from visits" off, neither happens.')
+            . '</p><p><strong class="privacy-policy-tutorial">' . esc_html('Suggested text:') . ' </strong>'
+            . esc_html('To show pages faster, this site measures how a page is displayed: which image is the largest, how tall the header is and how wide the fonts are. Your browser sends this to our own site, with the address of the page (without anything after a question mark) and whether the window is narrow or wide. It is stored without anything that identifies you and is used only to prepare the pages. Your browser notes which pages it has measured, so that it does not measure them twice, and forgets it when you close the tab.')
+            . '</p>');
     }
 
     public function save(): void
