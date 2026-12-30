@@ -8,6 +8,7 @@
 - **Joomla 5.4 or newer is required.** Older versions no longer get security fixes; the installer now refuses them.
 - WordPress suggests a text about the plugin for your privacy policy (*Settings → Privacy → Policy Guide*), and the README says
   what is measured, what is kept and for how long.
+- **Author:** Yoolab (https://yoolab.dev, hello@yoolab.dev) in the plugin headers and the licence. Nothing changes on your site.
 
 ### Fixed
 
