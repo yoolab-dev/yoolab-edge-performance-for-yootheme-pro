@@ -93,7 +93,7 @@ test('the inlined (comment-stripped) script still works', async () => {
     cwd: new URL('../..', import.meta.url).pathname,
     encoding: 'utf8',
   });
-  const code = tag.replace(/^<script[^>]*>/, '').replace(/<\/script>\s*$/, '');
+  const code = tag.slice(tag.indexOf('>') + 1, tag.lastIndexOf('</script>'));
   assert.ok(!code.includes('/*'), 'comments stripped');
   assert.deepEqual(await body(run({ code }).sent[0]), { v: 1, path: '/news/', vc: 'm', lcp: 'hero-1.webp' });
 });
