@@ -25,7 +25,7 @@ wait_for() { # <url>
 }
 
 wordpress() {
-    wp() { ./compose.sh run --rm -T wp-cli wp "$@" 2>/dev/null; }
+    wp() { ./compose.sh exec -T wp-cli wp "$@" 2>/dev/null; }
     wait_for http://localhost:8780/wp-login.php
     wp core is-installed || wp core install --url=http://localhost:8780 --title="Edge Performance Lab" \
         --admin_user=admin --admin_password=yootheme-local-123 --admin_email=admin@example.test --skip-email
@@ -47,7 +47,7 @@ joomla() { # <service> <port> <database>
     echo "lab: $1 $(./compose.sh exec -T -u www-data "$1" php cli/joomla.php --version -n | tr -d '\n'), YOOtheme style $(sql "$3" "SELECT id FROM ${prefix}template_styles WHERE template = 'yootheme' AND home = '1'")"
 }
 
-taskset -c 0-7 ./compose.sh up -d --wait db wordpress joomla >/dev/null 2>&1
+taskset -c 0-7 ./compose.sh up -d --wait db wordpress wp-cli joomla >/dev/null 2>&1
 wordpress & wp_pid=$!
 joomla joomla 8781 joomla6 & j6_pid=$!
 failed=0

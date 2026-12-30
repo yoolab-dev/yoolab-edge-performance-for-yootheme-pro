@@ -68,4 +68,4 @@ purged >/dev/null
 wp plugin uninstall edgeperf >/dev/null
 check "deleted: every site's page cache emptied" [ "$(purged)" = '1:off 2:off ' ]
 for id in 1 2; do check "deleted, site $id: nothing is left ($(left "$id"))" [ -z "$(left "$id")" ]; done
-finish
+finish network

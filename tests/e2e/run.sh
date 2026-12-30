@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Browser suite on the lab's sites, from freshly built zips (on Joomla once more under a Content-Security-Policy that
-# lets only scripts and styles with its nonce run), then the faults (faults.sh).
-# One run at a time: it resets what the sites have learned.
+# lets only scripts and styles with its nonce run), then the faults (faults.sh): they need no browser, so they run in Chrome's
+# run only. One run at a time: it resets what the sites have learned.
 #
-# Usage: [BROWSER=chrome|firefox|webkit] tests/e2e/run.sh [wordpress|joomla|all]
+# Usage: [BROWSER=chrome|firefox|webkit] tests/e2e/run.sh [wordpress|joomla|all]   (all: at the same time)
 # PLAYWRIGHT_CLI must drive that browser; for Firefox and WebKit "gate.sh record" sets it.
 # VERSION=0.3.0 tests the zips of that version already in dist/ instead of building 0.0.0-dev.
 set -euo pipefail
@@ -18,6 +18,13 @@ if [[ "$browser" != chrome && -z "${PLAYWRIGHT_CLI:-}" ]]; then
     echo "run: BROWSER=$browser needs PLAYWRIGHT_CLI, or this would test Chrome again" >&2
     exit 2
 fi
+[[ -n "${VERSION:-}" ]] || "$root/bin/build.sh" all "$version" >/dev/null
+if [[ "$sites" == *" "* ]]; then
+    # shellcheck disable=SC2086 # one word per site
+    VERSION="$version" side_by_side "$here/run.sh" $sites
+    exit
+fi
+site="$sites"
 session="edgeperf-$$"
 work="$(mktemp -d)"
 mkdir "$work/.playwright" # own playwright-cli workspace: other projects' browsers are not touched
@@ -49,20 +56,17 @@ browse() { # <site> <label>: page.e2e.js, nothing learned before
     passed=$((passed + $(jq '[.[] | select(.pass)] | length' <<<"$json")))
 }
 
-[[ -n "${VERSION:-}" ]] || "$root/bin/build.sh" all "$version" >/dev/null
 (cd "$work" && "$cli" -s="$session" open about:blank >/dev/null)
-for site in $sites; do
-    install_zip "$site" "$root/dist/edgeperf-$([[ $site == wordpress ]] && echo wordpress || echo joomla)-$version.zip"
-    path="$(fixtures "$site" | tail -1)"
-    browse "$site" "$site"
-    fonts="$(profile "$site" | jq -r '.fonts | keys | join(" ")')"
-    check "$site learned the fonts within limits, without the odd one ($fonts)" [ -n "$fonts" -a "${fonts/Odd font/}" = "$fonts" ]
-    if [[ "$site" != wordpress ]]; then
-        policy "$site" 1
-        check "$site sends the policy" has "$(curl -sI "${base[$site]}$path" | tr '[:upper:]' '[:lower:]')" "content-security-policy: script-src 'nonce-"
-        browse "$site" "$site under a policy"
-        policy "$site" 0
-    fi
-    "$here/faults.sh" "$site" "$path" || failed=1
-done
-finish
+install_zip "$site" "$root/dist/edgeperf-$([[ $site == wordpress ]] && echo wordpress || echo joomla)-$version.zip"
+path="$(fixtures "$site" | tail -1)"
+browse "$site" "$site"
+fonts="$(profile "$site" | jq -r '.fonts | keys | join(" ")')"
+check "$site learned the fonts within limits, without the odd one ($fonts)" [ -n "$fonts" -a "${fonts/Odd font/}" = "$fonts" ]
+if [[ "$site" != wordpress ]]; then
+    policy "$site" 1
+    check "$site sends the policy" has "$(curl -sI "${base[$site]}$path" | tr '[:upper:]' '[:lower:]')" "content-security-policy: script-src 'nonce-"
+    browse "$site" "$site under a policy"
+    policy "$site" 0
+fi
+if [[ "$browser" == chrome ]]; then "$here/faults.sh" "$site" "$path" || failed=1; fi
+finish "$site"

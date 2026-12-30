@@ -27,14 +27,13 @@ damage() { # <file of the plugin> <missing|cut>: what an update that stopped hal
     damaged="$plugin/$1"
     compose exec -T "$site" sh -c "cp -p $damaged /tmp/edgeperf-kept && rm $damaged"
     [[ "$2" == missing ]] || compose exec -T "$site" sh -c "head -c \$((\$(stat -c %s /tmp/edgeperf-kept) / 2)) /tmp/edgeperf-kept >$damaged"
-    sleep 3 # OPcache looks at files again every 2 s
 }
 repair() {
     [[ -z "$damaged" ]] || compose exec -T "$site" cp -p /tmp/edgeperf-kept "$damaged"
     damaged=
     if [[ "$site" == wordpress ]]; then compose exec -T wordpress rm -f "$filter"; else sql "$site" "RENAME TABLE IF EXISTS #__edgeperf_off TO #__edgeperf_store" 2>/dev/null || true; fi
 }
-trap 'repair; rm -f "$jar"' EXIT
+trap 'repair || true; look_at_files "$site" usual; rm -f "$jar"' EXIT
 page() { curl -s -w '\nstatus=%{http_code}' "$url"; }
 owner() { curl -s -L -b "$jar" -c "$jar" -w '\nstatus=%{http_code}' "$1"; } # <address>, signed in
 report() { curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' -d "{\"v\":1,\"path\":\"/$RANDOM\",\"vc\":\"m\",\"lcp\":\"a.webp\"}" "$beacon"; }
@@ -52,12 +51,13 @@ save() { # Joomla's options, as the form sends them: prints the status
         "${base[$site]}/administrator/index.php?option=com_plugins&view=plugin&layout=edit&extension_id=$id"
 }
 
+look_at_files "$site" always
 sign_in "$site" "$jar"
 check "$site healthy: the plugin is at work" has "$(page)" edgeperf-preinit
 check "$site healthy: a report is stored" [ "$(report)" = 204 ]
 check "$site healthy: the options screen has the switches" switches "$(owner "$screen")"
 
-since="$(now)"
+since="$(log_mark "$site")"
 if [[ "$site" == wordpress ]]; then # a fault in our own code path: another plugin's filter throws
     compose exec -T wordpress sh -c "mkdir -p wp-content/mu-plugins && cat >$filter" <<<'<?php add_filter("edgeperf_settings", fn() => throw new Error("injected fault")); add_filter("option_edgeperf_profile", fn() => throw new Error("injected fault"));'
 else # the plugin's table is gone
@@ -65,14 +65,13 @@ else # the plugin's table is gone
 fi
 check "$site fault while optimising: the page is served as it was" served "$(page)"
 check "$site fault while storing: the report gets a plain 500" [ "$(report)" = 500 ]
-sleep 1
 check "$site fault: the log names it" has "$(log_since "$site" "$since")" '"event":"failed"'
 repair
 check "$site repaired: the plugin is at work again" has "$(page)" edgeperf-preinit
 
 broken() { # <file> <missing|cut> <served|working: the page> <what the log says>
     local since now_page
-    since="$(now)"
+    since="$(log_mark "$site")"
     damage "$1" "$2"
     now_page="$(page)"
     if [[ "$3" == served ]]; then check "$site ${1##*/} $2: the page is served without the plugin" served "$now_page"; else check "$site ${1##*/} $2: the plugin is at work" has "$now_page" edgeperf-preinit; fi
@@ -82,7 +81,6 @@ broken() { # <file> <missing|cut> <served|working: the page> <what the log says>
         check "$site ${1##*/} $2: the options screen has the switches" switches "$(owner "$screen")"
         check "$site ${1##*/} $2: the options can be saved" [ "$(save)" = 303 ]
     fi
-    sleep 1
     check "$site ${1##*/} $2: the log names it" has "$(log_since "$site" "$since" | grep '"event":"failed"')" "$4"
     repair
 }
@@ -98,7 +96,6 @@ else
     broken src/Extension/EdgePerf.php missing served EdgePerf
     broken modules/edgeperf/src/Log.php missing working Log
 fi
-sleep 3
 check "$site complete again: the plugin is at work" has "$(page)" edgeperf-preinit
 check "$site complete again: the options screen has the switches" switches "$(owner "$screen")"
-finish
+finish "$site faults"

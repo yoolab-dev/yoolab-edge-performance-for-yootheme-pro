@@ -63,4 +63,4 @@ size="$(profile "$site" | wc -c)"
 echo "stored profile: $size bytes"
 check "measurements reached the plugin" [ "$size" -gt 100 ]
 check "the stored profile stays small" [ "$size" -lt 262144 ]
-finish
+finish "$site load"
