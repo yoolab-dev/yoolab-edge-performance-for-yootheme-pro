@@ -2,8 +2,9 @@
 # Load test. Run run.sh first: it installs the plugin and makes the test page. Two parts:
 #   1. The test page, compared with the same site while this plugin is off. All limits of the load test script count.
 #   2. One measurement after every three page views, each for another page address: the public address a stranger can
-#      hammer. With the plugin off nobody answers a measurement, so the script's comparison of times is shown, not
-#      counted. Instead every request must be answered with success, in the burst too, and the stored profile must stay small.
+#      hammer. The plugin takes 60 reports a minute from the whole site and refuses the rest with 429, so the load script
+#      counts those as failed; of its results only PHP errors and memory count here. Instead: every page view must succeed,
+#      a measurement gets 204 or 429 and nothing else, no more than the limit is stored, and the stored profile stays small.
 #
 # Usage: STRESS=<path of the load test script> tests/e2e/stress.sh <wordpress|joomla|joomla54> [more options for it]
 # The script gets --container, --off, --on and --url or --targets; it runs vegeta and compares errors, times, memory.
@@ -50,10 +51,14 @@ for n in $(seq 500); do
     printf 'GET %s\n\nGET %s\n\nGET %s\n\nPOST %s\nContent-Type: application/json\n@%s\n\n' "$page" "$page" "$page" "$beacon" "$work/$n.json"
 done >"$work/targets"
 attack measurements --targets "$work/targets" "$@"
-check "measurements: the script's other limits" [ -z "$(grep '^FAIL' "$work/measurements.log" | grep -vE 'median p95|in the burst' || true)" ]
-check "measurements: no failed request in the burst" grep -qE 'in the burst \([0-9]+/s\): 0 ' "$work/measurements.log"
-codes="$(vegeta attack -targets "$work/targets" -rate 40 -duration 30s -timeout 15s | vegeta report -type json | jq -r '.status_codes | keys | join(" ")')"
-check "measurements: every answer of the long run is a success, got $codes" [ -z "$(tr ' ' '\n' <<<"$codes" | grep -v '^2' || true)" ]
+for limit in 'PHP errors logged' 'extra memory growth'; do check "measurements: $limit" grep -q "^PASS $limit" "$work/measurements.log"; done
+count() { jq -r --arg code "$1" '.status_codes[$code] // 0' <<<"$answers"; }
+answers="$(vegeta attack -targets "$work/targets" -rate 40 -duration 30s -timeout 15s | vegeta report -type json)" # 900 views, 300 measurements
+echo "answers of the long run: $(jq -c .status_codes <<<"$answers")"
+check "measurements: every page view succeeds" [ "$(count 200)" = 900 ]
+check "measurements: each one is stored or refused, no other answer" [ "$(($(count 204) + $(count 429)))" = 300 ]
+# 30 seconds touch at most two of the plugin's minutes. Its counter is not atomic: a few reports more may pass.
+check "measurements: the limit of 60 a minute holds" [ "$(count 204)" -le 132 ]
 size="$(profile "$site" | wc -c)"
 echo "stored profile: $size bytes"
 check "measurements reached the plugin" [ "$size" -gt 100 ]
