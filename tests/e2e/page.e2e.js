@@ -19,7 +19,10 @@ async main => {
       const sheet = new CSSStyleSheet();
       sheet.replaceSync('@font-face { font-family: "Odd font"; src: local("Arial"), local("Liberation Sans"), local("DejaVu Sans"); size-adjust: 200% }');
       document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
-      document.fonts.load('16px "Odd font"');
+      // Text uses it, as on a real site: Firefox drops loaded fonts early in its first visit after a start, and loads only used ones again.
+      const text = document.body.appendChild(document.createElement('p'));
+      text.textContent = 'Odd font';
+      text.style.cssText = 'position: absolute; top: 0; opacity: 0; font-family: "Odd font"';
     }));
     const errors = [], beacons = [];
     page.on('pageerror', e => errors.push(e.message));
