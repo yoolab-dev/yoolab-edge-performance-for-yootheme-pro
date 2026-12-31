@@ -99,7 +99,7 @@ users only, CSRF token checked).
 composer install && npm ci   # npm: only the type checker, nothing of it is shipped
 composer check        # Pint, PHPStan level 10, TypeScript check of the scripts, Pest and node tests
 bin/build.sh all 0.0.0-dev   # dist/: both zips, their update files, SBOMs and SHA256SUMS
-tests/e2e/lab/setup.sh       # WordPress and Joomla with YOOtheme Pro (needs its zips)
+tests/e2e/lab/setup.sh       # WordPress, Joomla 6 and 5.4 with YOOtheme Pro (needs its zips)
 tests/e2e/run.sh             # a page's life in a browser, then injected faults
 tests/e2e/caches.sh          # LiteSpeed Cache and Joomla's page cache: learning, deactivating, deleting
 tests/e2e/network.sh         # WordPress network: deactivating and deleting reach every site

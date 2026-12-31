@@ -3,13 +3,14 @@
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 lab=edgeperf-lab
-declare -A base=([wordpress]=http://localhost:8780 [joomla]=http://localhost:8781)
+declare -A base=([wordpress]=http://localhost:8780 [joomla]=http://localhost:8781 [joomla54]=http://localhost:8783)
+declare -A database=([joomla]=joomla6 [joomla54]=joomla54)
 failed=0
 passed=0
 
 compose() { "$here/lab/compose.sh" "$@"; }
 wp() { docker exec -i "$lab-wp-cli-1" wp "$@" 2>/dev/null; } # stays on: a new container per command takes a second
-sql() { compose exec -T db mariadb -uroot -plab-local joomla6 -N -e "${2//#__/$(prefix "$1")}"; }
+sql() { compose exec -T db mariadb -uroot -plab-local "${database[$1]}" -N -e "${2//#__/$(prefix "$1")}"; }
 prefix() { compose exec -T "$1" php -r 'include "configuration.php"; echo (new JConfig)->dbprefix;'; }
 check() { # <name> <command...>: one line per check
     local name="$1"
@@ -20,15 +21,25 @@ has() { [[ "$1" == *"$2"* ]]; }
 lacks() { [[ "$1" != *"$2"* ]]; }
 finish() { echo "$1: $passed passed, $([[ $failed == 0 ]] && echo "none failed" || echo "with failures")"; exit "$failed"; }
 
-install_zip() { # <site> <zip on this machine>, through the CMS's own installer
+install_zip() { # <site> <zip on this machine>, through the CMS's own installer; $said is what the installer answered
+    said=
     if [[ "$1" == wordpress ]]; then
         compose cp "$2" wordpress:/var/www/html/edgeperf-test.zip >/dev/null 2>&1
-        wp plugin install /var/www/html/edgeperf-test.zip --force --activate >/dev/null
+        said="$(docker exec -i "$lab-wp-cli-1" wp plugin install /var/www/html/edgeperf-test.zip --force --activate 2>&1)"
         compose exec -T wordpress rm -f edgeperf-test.zip
     else
         compose cp "$2" "$1:/var/www/html/tmp/plugin.zip" >/dev/null 2>&1
         compose exec -T "$1" chown -R www-data: tmp
-        compose exec -T -u www-data "$1" php cli/joomla.php extension:install --path=tmp/plugin.zip -n >/dev/null
+        said="$(compose exec -T -u www-data "$1" php cli/joomla.php extension:install --path=tmp/plugin.zip -n 2>&1)"
+    fi
+}
+runs() { # <site>: the versions under test, for the record of a run
+    if [[ "$1" == wordpress ]]; then
+        echo "$1: WordPress $(wp core version), YOOtheme Pro $(wp theme get yootheme --field=version), PHP $(compose exec -T "$1" php -r 'echo PHP_VERSION;')"
+    else
+        # shellcheck disable=SC2016 # PHP code
+        compose exec -T "$1" php -r 'define("_JEXEC", 1); require "libraries/src/Version.php";
+            echo $argv[1], ": Joomla ", (new Joomla\CMS\Version())->getShortVersion(), ", YOOtheme Pro ", simplexml_load_file("templates/yootheme/templateDetails.xml")->version, ", PHP ", PHP_VERSION, "\n";' "$1"
     fi
 }
 

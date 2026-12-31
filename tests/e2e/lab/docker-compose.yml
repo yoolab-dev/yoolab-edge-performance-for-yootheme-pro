@@ -1,10 +1,27 @@
-# Edge Performance's own e2e lab: WordPress and Joomla, each with YOOtheme Pro. Local only;
-# every credential here is a throwaway. Start and install with ./setup.sh, remove with
+# Edge Performance's own e2e lab: WordPress, and a Joomla site for every line that Joomla still maintains (6 and 5.4), each
+# with YOOtheme Pro. Local only; every credential here is a throwaway. Start and install with ./setup.sh, remove with
 # `./compose.sh --profile litespeed down -v`. Separate from page-builder/sandbox, so other sessions are not disturbed.
-#   WordPress http://localhost:8780 · Joomla http://localhost:8781 (admin / yootheme-local-123)
+#   WordPress http://localhost:8780 · Joomla 6 http://localhost:8781 · Joomla 5.4 http://localhost:8783
+#   (admin / yootheme-local-123)
 #   http://localhost:8785 is the same WordPress behind OpenLiteSpeed; tests/e2e/caches.sh starts it when needed.
 # Gap vs. a real site: fresh installs without content, no HTTPS, one shared database server.
 name: edgeperf-lab
+
+x-joomla: &joomla
+  cpuset: "0-7"
+  depends_on:
+    db: { condition: service_healthy }
+
+x-joomla-env: &joomla-env
+  JOOMLA_DB_HOST: db
+  JOOMLA_DB_USER: root
+  JOOMLA_DB_PASSWORD: lab-local
+  JOOMLA_DB_TYPE: mysqli
+  JOOMLA_SITE_NAME: Edge Performance Lab
+  JOOMLA_ADMIN_USER: Admin
+  JOOMLA_ADMIN_USERNAME: admin
+  JOOMLA_ADMIN_PASSWORD: yootheme-local-123
+  JOOMLA_ADMIN_EMAIL: admin@example.test
 
 x-wp-env: &wp-env
   WORDPRESS_DB_HOST: db
@@ -71,25 +88,21 @@ services:
         exec /entrypoint.sh
 
   joomla:
-    cpuset: "0-7"
-    depends_on:
-      db: { condition: service_healthy }
+    <<: *joomla
     image: joomla:latest@sha256:c02ed43cf567752a7d61d1f1f4e449a0065d0ff776e05afbedefb0e86b2c0620 # 6.2.2, PHP 8.4
     ports: ["127.0.0.1:8781:80"]
-    environment:
-      JOOMLA_DB_HOST: db
-      JOOMLA_DB_USER: root
-      JOOMLA_DB_PASSWORD: lab-local
-      JOOMLA_DB_NAME: joomla6
-      JOOMLA_DB_TYPE: mysqli
-      JOOMLA_SITE_NAME: Edge Performance Lab
-      JOOMLA_ADMIN_USER: Admin
-      JOOMLA_ADMIN_USERNAME: admin
-      JOOMLA_ADMIN_PASSWORD: yootheme-local-123
-      JOOMLA_ADMIN_EMAIL: admin@example.test
+    environment: { <<: *joomla-env, JOOMLA_DB_NAME: joomla6 }
     volumes: [j6-html:/var/www/html]
+
+  joomla54:
+    <<: *joomla
+    build: { context: ., dockerfile: Dockerfile.joomla54 } # 5.4.12, PHP 8.4
+    ports: ["127.0.0.1:8783:80"]
+    environment: { <<: *joomla-env, JOOMLA_DB_NAME: joomla54 }
+    volumes: [j54-html:/var/www/html]
 
 volumes:
   db:
   wp-html:
   j6-html:
+  j54-html:
