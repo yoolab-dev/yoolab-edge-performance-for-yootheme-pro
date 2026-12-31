@@ -2,6 +2,8 @@
 
 Makes YOOtheme Pro sites paint sooner without breaking their layout. Open source (MIT).
 
+**Website:** [yoolab.dev/plugins/edge-performance](https://yoolab.dev/plugins/edge-performance/) · **Guide:** [yoolab.dev/docs/edge-performance](https://yoolab.dev/docs/edge-performance/)
+
 **Versions:** see [`CHANGELOG.md`](CHANGELOG.md). Spec: [`docs/spec.md`](docs/spec.md).
 Evidence (lab measurements): [`docs/results/`](docs/results/).
 
