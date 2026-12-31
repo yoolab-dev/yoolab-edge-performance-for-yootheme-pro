@@ -10,7 +10,7 @@ final class InlineScript
     /** @var array<string, string> */
     private static array $code = [];
 
-    /** @param 'beacon'|'hold-slideshow' $name */
+    /** @param 'beacon'|'hold-slideshow'|'theme-labels' $name */
     public static function code(string $name): string
     {
         return self::$code[$name] ??= trim((string) preg_replace(

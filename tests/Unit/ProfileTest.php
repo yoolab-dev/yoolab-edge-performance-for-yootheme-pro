@@ -177,7 +177,7 @@ describe('Optimizer', function () {
         $html = $page('<div uk-height-viewport="offset-top: true;"></div>');
         $o = new Optimizer(new Settings(), $profile(['m' => 86]), '/b');
         $out = $o->process($html, '/', 0);
-        expect($out)->not->toContain('<script defer')->not->toContain('edgeperf-preinit');
+        expect($out)->not->toContain('<script defer')->not->toContain('edgeperf-preinit')->not->toContain('edgeperf-theme-labels');
         expect($o->report['defer_blocked'])->toBe('header offset not learned yet');
         expect($out)->toContain('data-needs="lcp:m lcp:d font:d off:m off:d"');
 
@@ -199,8 +199,8 @@ describe('Optimizer', function () {
         $html = $page('<div id="tm-main">' . $slides . '<script id="edgeperf-mine">x()</script><style id="edgeperf-mine"></style></div>');
         $out = (new Optimizer(new Settings(holdSlideshow: true), $profile(), '/b', nonce: 'aB+/="<'))->process($html, '/', 0);
         preg_match_all('/<(?:script|style) id="([^"]+)" nonce="aB\+\/=&quot;&lt;"/', $out, $m);
-        expect($m[1])->toBe(['edgeperf-preinit', 'edgeperf-hold-slideshow', 'edgeperf-beacon'])
-            ->and(substr_count($out, 'nonce='))->toBe(3);
+        expect($m[1])->toBe(['edgeperf-preinit', 'edgeperf-theme-labels', 'edgeperf-hold-slideshow', 'edgeperf-beacon'])
+            ->and(substr_count($out, 'nonce='))->toBe(4);
         expect((new Optimizer(new Settings(holdSlideshow: true), $profile(), '/b'))->process($html, '/', 0))->not->toContain('nonce=');
     });
 

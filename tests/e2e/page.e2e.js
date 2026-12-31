@@ -10,10 +10,18 @@ async main => {
   const name = /Firefox\//.test(agent) ? 'firefox' : /Chrome\//.test(agent) ? 'chrome' : 'webkit';
   check('runs in WANTED', name === 'WANTED', agent);
   const sizes = { desktop: { width: 1280, height: 800 }, mobile: { width: 390, height: 800 } };
+  const mark = ' (theme)'; // on every label the theme hands UIkit, as in a11y.e2e.js: it never reads like UIkit's own
 
-  async function visit(name, viewport, wait = 0) {
+  // late: the theme's script arrives that many ms after it was asked for, when UIkit has long started without it.
+  async function visit(name, viewport, wait = 0, late = 0) {
     const context = await browser.newContext({ viewport });
     const page = await context.newPage();
+    await page.addInitScript(mark => {
+      let theme;
+      const marked = data => { for (const labels of Object.values(data?.i18n ?? {})) for (const key in labels) if (typeof labels[key] === 'string') labels[key] += mark; return data; };
+      window.yootheme = { get theme() { return theme; }, set theme(data) { theme = marked(data); } };
+    }, mark);
+    if (late) await page.route(/\/theme\.js/, async route => { await main.waitForTimeout(late); await route.continue().catch(() => {}); });
     // One font of the site is far wider than Arial: the server refuses its measures, and must still get the others.
     await page.addInitScript(() => addEventListener('DOMContentLoaded', () => {
       const sheet = new CSSStyleSheet();
@@ -39,6 +47,7 @@ async main => {
         odd: [...document.fonts].some(f => /Odd font/.test(f.family) && f.status === 'loaded'),
         first: images[0].getAttribute('fetchpriority'), firstLazy: images[0].loading, last: images[images.length - 1].loading,
         slide: !!document.querySelector('.uk-slideshow-items .uk-active'), height: Math.round(box.height), loaded: images[0].naturalWidth > 0,
+        label: document.querySelector('.uk-slideshow-items > *').getAttribute('aria-label'), // "1 of 3", in the theme's words or in UIkit's
       };
     });
     check(`${name}: page answers 200`, response.status() === 200, response.status());
@@ -58,8 +67,10 @@ async main => {
     check(`first visit, ${size}: report stored`, first.beacons.length === 1 && first.beacons[0] === 204, first.beacons);
   }
   for (const [size, viewport] of Object.entries(sizes)) {
-    const { seen, beacons } = await visit(`next visit, ${size}`, viewport);
+    const { seen, beacons } = await visit(`next visit, ${size}`, viewport, 0, 300);
     check(`next visit, ${size}: scripts deferred, layout prepared`, seen.defer && seen.preinit, seen);
+    // Under a Content-Security-Policy this also shows that the plugin's listener for the labels was let run.
+    check(`next visit, ${size}: UIkit has the theme's labels, though the theme's script came 300 ms late`, seen.label?.endsWith(mark), seen);
     check(`next visit, ${size}: largest image first, last one lazy`, seen.first === 'high' && seen.firstLazy !== 'lazy' && seen.last === 'lazy', seen);
     check(`next visit, ${size}: nothing left to report`, beacons.length === 0, beacons);
   }
