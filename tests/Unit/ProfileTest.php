@@ -6,10 +6,10 @@ use EdgePerf\Optimizer;
 use EdgePerf\Profile\BeaconReport;
 use EdgePerf\Profile\InvalidReport;
 use EdgePerf\Profile\Profile;
-use EdgePerf\Profile\ProfileStore;
 use EdgePerf\Profile\Recorder;
-use EdgePerf\Profile\WriteBudget;
 use EdgePerf\Settings;
+use EdgePerf\Tests\Doubles\FixedBudget;
+use EdgePerf\Tests\Doubles\MemoryStore;
 
 describe('BeaconReport', function () {
     it('accepts a valid report', function () {
@@ -112,35 +112,6 @@ describe('Profile', function () {
             ->toBe(['offsets' => ['m' => [3], 'd' => []], 'pages' => [], 'fonts' => []]);
     });
 });
-
-final class MemoryStore implements ProfileStore
-{
-    public int $saves = 0;
-
-    /** @var array<string, mixed> */
-    public array $data = [];
-
-    public function load(): Profile
-    {
-        return Profile::fromArray($this->data);
-    }
-
-    public function save(Profile $profile): void
-    {
-        $this->saves++;
-        $this->data = $profile->toArray();
-    }
-}
-
-final class FixedBudget implements WriteBudget
-{
-    public function __construct(private int $left) {}
-
-    public function take(): bool
-    {
-        return $this->left-- > 0;
-    }
-}
 
 describe('Recorder', function () {
     it('stores valid reports, skips unchanged ones and stops at the budget', function () {

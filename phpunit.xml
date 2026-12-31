@@ -14,6 +14,7 @@
     <source>
         <include>
             <directory>modules/edgeperf/src</directory>
+            <file>modules/edgeperf-wordpress/src/Updates.php</file>
         </include>
     </source>
 </phpunit>
