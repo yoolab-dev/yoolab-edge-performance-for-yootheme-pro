@@ -53,6 +53,22 @@ describe('PreinitLayout: stacked grids', function () {
     ]);
 });
 
+describe('PreinitLayout: links that hold only an icon', function () {
+    it('hides a slideshow\'s arrows and the menu button until UIkit drew their icon', function () {
+        expect(PreinitLayout::CSS)->toEndWith('{position:relative}'
+            . '[uk-slidenav-previous]:not(.uk-icon),[uk-slidenav-next]:not(.uk-icon){visibility:hidden}'
+            . ':has(>[uk-navbar-toggle-icon]:only-child:not(.uk-icon)){visibility:hidden}');
+    });
+
+    // A browser drops a whole rule when it does not know one of its selectors.
+    it('keeps :has() out of the rule for the arrows', function () {
+        preg_match_all('/([^{}]+)\{[^{}]*\}/', PreinitLayout::CSS, $rules);
+        $arrows = array_values(array_filter($rules[1], static fn(string $selectors): bool => str_contains($selectors, 'uk-slidenav')));
+
+        expect($arrows)->toBe(['[uk-slidenav-previous]:not(.uk-icon),[uk-slidenav-next]:not(.uk-icon)']);
+    });
+});
+
 describe('PreinitLayout: uk-margin row gap', function () {
     it('accepts a size that the theme states again with the same value', function () {
         expect(PreinitLayout::marginGapCss('.uk-margin-small-top{margin-top:10px!important}@media (min-width:1200px){.uk-margin-small-top{margin-top:10px!important}}'))
