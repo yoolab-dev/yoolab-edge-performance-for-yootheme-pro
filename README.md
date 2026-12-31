@@ -147,7 +147,7 @@ CI runs it in its own job.
   `data-no-lazy="1"` (LiteSpeed, WP Rocket).
 - **FlyingPress** has no API for exclusions: add the keyword `edgeperf` to *Delay JavaScript* exclusions
   and the LCP image file names (shown on the settings screen) to lazy-load exclusions.
-- Other optimisers that defer or delay JS: exclude `uikit*.js`, `theme.js`, `#edgeperf-beacon` and
+- Other optimisers that defer or delay JS: exclude `uikit*.js`, `theme.js`, `#edgeperf-theme-labels`, `#edgeperf-beacon` and
   `#edgeperf-hold-slideshow`.
 
 ## License

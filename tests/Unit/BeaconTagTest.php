@@ -36,6 +36,15 @@ describe('InlineScript::code', function () {
         expect($code)->toContain("svg)\$/;\nfunction fileOf(url) {");                           // comment lines leave no gap
     });
 
+    it('inlines the listener for the theme\'s labels in few bytes: it is on every page the plugin defers', function () {
+        $code = InlineScript::code('theme-labels');
+
+        expect($code)->toStartWith("document.addEventListener('uikit:init', function () {\ntry {\n")->toEndWith("} catch (e) {}\n});")
+            ->toContain('.yootheme.theme.i18n;')
+            ->not->toContain('/*')
+            ->and(strlen($code))->toBeLessThan(250);
+    });
+
     it('gives the same code on every call', function () {
         expect(InlineScript::code('hold-slideshow'))->toBe(InlineScript::code('hold-slideshow'))->toStartWith("(function () {\nfunction hold(root) {");
     });

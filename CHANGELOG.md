@@ -21,6 +21,10 @@
   the images after it load lazily.
 - WordPress: a report without a body, which another plugin can send from PHP, is refused like any empty report (status 400). It
   ended in status 500 and an error in the PHP log.
+- **A screen reader could name a slideshow's arrows, the menu button and other controls in English on a site in another
+  language.** YOOtheme gives UIkit the site's words for them when UIkit starts. With the scripts deferred, UIkit sometimes
+  started first, always so when the theme's script arrived late, and kept its own English names. The names are now the
+  theme's, however the scripts arrive.
 
 ## 0.3.1 — 2026-12-30
 

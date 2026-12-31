@@ -134,7 +134,9 @@ final class Optimizer
         if ($this->readCss !== null && $themePath !== null) {
             $css .= PreinitLayout::marginGapCss(($this->readCss)($themePath) ?? '');
         }
-        $html = Html::beforeHeadEnd($html, '<style id="edgeperf-preinit"' . Html::nonce($this->nonce) . '>' . $css . "</style>\n");
+        $html = Html::beforeHeadEnd($html, '<style id="edgeperf-preinit"' . Html::nonce($this->nonce) . '>' . $css . "</style>\n"
+            // Deferred, theme.js can run after UIkit started; UIkit must get the theme's labels all the same.
+            . '<script id="edgeperf-theme-labels"' . Html::nonce($this->nonce) . Html::KEEP_SCRIPT . '>' . InlineScript::code('theme-labels') . "</script>\n");
         $this->report['defer'] = true;
         $this->report['reordered'] = $defer->reordered;
         $this->report['preinit'] = $layout->stats;
