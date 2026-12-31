@@ -75,6 +75,14 @@ forget() { # <site>: nothing learned, nothing saved
         sql "$1" "DELETE FROM #__edgeperf_store"
     fi
 }
+plugin() { # <site> <on|off>: from the next request on. What it learned stays.
+    if [[ "$1" == wordpress* ]]; then
+        wp_on "$1" plugin "$([[ $2 == on ]] && echo activate || echo deactivate)" edgeperf >/dev/null
+    else
+        sql "$1" "UPDATE #__extensions SET enabled = $([[ $2 == on ]] && echo 1 || echo 0) WHERE element = 'edgeperf' AND folder = 'system'"
+        compose exec -T "$1" rm -rf cache/com_plugins cache/_system administrator/cache/com_plugins administrator/cache/_system
+    fi
+}
 profile() { # <site>: what was learned, as JSON
     if [[ "$1" == wordpress* ]]; then wp_on "$1" option get edgeperf_profile --format=json; else sql "$1" "SELECT value FROM #__edgeperf_store WHERE name = 'profile'"; fi
 }

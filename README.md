@@ -96,11 +96,12 @@ users only, CSRF token checked).
 ## Development
 
 ```bash
-composer install && npm ci   # npm: only the type checker, nothing of it is shipped
+composer install && npm ci   # npm: the type checker and axe-core for the browser tests, nothing of it is shipped
 composer check        # Pint, PHPStan level 10, TypeScript check of the scripts, Pest and node tests
 bin/build.sh all 0.0.0-dev   # dist/: both zips, their update files, SBOMs and SHA256SUMS
 tests/e2e/lab/setup.sh       # WordPress, Joomla 6 and 5.4 with YOOtheme Pro (needs its zips); two more on the newest PHP
-tests/e2e/run.sh             # a page's life in a browser, then injected faults; PHP must report nothing about the plugin
+tests/e2e/run.sh             # a page's life in a browser, the keyboard and axe-core without and with the plugin, then
+                             # injected faults; PHP must report nothing about the plugin
 tests/e2e/caches.sh          # LiteSpeed Cache and Joomla's page cache: learning, deactivating, deleting
 tests/e2e/network.sh         # WordPress network: deactivating and deleting reach every site
 tests/e2e/upgrade.sh         # published release → this one → a later one, through each CMS's updater
