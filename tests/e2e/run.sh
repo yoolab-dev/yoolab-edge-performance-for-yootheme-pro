@@ -3,14 +3,15 @@
 # lets only scripts and styles with its nonce run), then the faults (faults.sh): they need no browser, so they run in Chrome's
 # run only. One run at a time: it resets what the sites have learned.
 #
-# Usage: [BROWSER=chrome|firefox|webkit] tests/e2e/run.sh [wordpress|joomla|joomla54|all]   (all: at the same time)
+# Usage: [BROWSER=chrome|firefox|webkit] tests/e2e/run.sh [all|"<site> <site>..."]   (several sites: at the same time)
+#   Sites: wordpress joomla joomla54 wordpress-php86 joomla-php85 (all: these five; they cost under a second more than three)
 # PLAYWRIGHT_CLI must drive that browser; for Firefox and WebKit "gate.sh record" sets it.
 # VERSION=0.3.0 tests the zips of that version already in dist/ instead of building 0.0.0-dev.
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 sites="${1:-all}"
-[[ "$sites" != all ]] || sites="wordpress joomla joomla54"
+[[ "$sites" != all ]] || sites="wordpress joomla joomla54 wordpress-php86 joomla-php85"
 version="${VERSION:-0.0.0-dev}"
 browser="${BROWSER:-chrome}"
 cli="${PLAYWRIGHT_CLI:-$HOME/.claude/node_modules/.bin/playwright-cli}"
@@ -58,12 +59,12 @@ browse() { # <site> <label>: page.e2e.js, nothing learned before
 
 (cd "$work" && "$cli" -s="$session" open about:blank >/dev/null)
 runs "$site"
-install_zip "$site" "$root/dist/edgeperf-$([[ $site == wordpress ]] && echo wordpress || echo joomla)-$version.zip"
+install_zip "$site" "$root/dist/edgeperf-$([[ $site == wordpress* ]] && echo wordpress || echo joomla)-$version.zip"
 path="$(fixtures "$site" | tail -1)"
 browse "$site" "$site"
 fonts="$(profile "$site" | jq -r '.fonts | keys | join(" ")')"
 check "$site learned the fonts within limits, without the odd one ($fonts)" [ -n "$fonts" -a "${fonts/Odd font/}" = "$fonts" ]
-if [[ "$site" != wordpress ]]; then
+if [[ "$site" != wordpress* ]]; then
     policy "$site" 1
     check "$site sends the policy" has "$(curl -sI "${base[$site]}$path" | tr '[:upper:]' '[:lower:]')" "content-security-policy: script-src 'nonce-"
     browse "$site" "$site under a policy"

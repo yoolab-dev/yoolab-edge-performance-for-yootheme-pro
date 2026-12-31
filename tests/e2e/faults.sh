@@ -2,13 +2,13 @@
 # What people see when the plugin breaks. Visitors: the page, without the plugin's changes. The owner: one log line, and
 # the screens needed to repair it. Each fault is undone again, also when the script stops halfway.
 #
-# Usage: tests/e2e/faults.sh <wordpress|joomla|joomla54> <page path>   (run.sh installs the plugin and the page)
+# Usage: tests/e2e/faults.sh <site> <page path>   (run.sh installs the plugin and the page, and names the sites)
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 site="$1"
 url="${base[$site]}$2"
-if [[ "$site" == wordpress ]]; then
+if [[ "$site" == wordpress* ]]; then
     plugin=wp-content/plugins/edgeperf
     beacon="${base[$site]}/wp-json/edgeperf/v1/beacon"
     screen="${base[$site]}/wp-admin/options-general.php?page=edgeperf"
@@ -31,7 +31,7 @@ damage() { # <file of the plugin> <missing|cut>: what an update that stopped hal
 repair() {
     [[ -z "$damaged" ]] || compose exec -T "$site" cp -p /tmp/edgeperf-kept "$damaged"
     damaged=
-    if [[ "$site" == wordpress ]]; then compose exec -T wordpress rm -f "$filter"; else sql "$site" "RENAME TABLE IF EXISTS #__edgeperf_off TO #__edgeperf_store" 2>/dev/null || true; fi
+    if [[ "$site" == wordpress* ]]; then compose exec -T "$site" rm -f "$filter"; else sql "$site" "RENAME TABLE IF EXISTS #__edgeperf_off TO #__edgeperf_store" 2>/dev/null || true; fi
 }
 trap 'repair || true; look_at_files "$site" usual; rm -f "$jar"' EXIT
 page() { curl -s -w '\nstatus=%{http_code}' "$url"; }
@@ -58,8 +58,8 @@ check "$site healthy: a report is stored" [ "$(report)" = 204 ]
 check "$site healthy: the options screen has the switches" switches "$(owner "$screen")"
 
 since="$(log_mark "$site")"
-if [[ "$site" == wordpress ]]; then # a fault in our own code path: another plugin's filter throws
-    compose exec -T wordpress sh -c "mkdir -p wp-content/mu-plugins && cat >$filter" <<<'<?php add_filter("edgeperf_settings", fn() => throw new Error("injected fault")); add_filter("option_edgeperf_profile", fn() => throw new Error("injected fault"));'
+if [[ "$site" == wordpress* ]]; then # a fault in our own code path: another plugin's filter throws
+    compose exec -T "$site" sh -c "mkdir -p wp-content/mu-plugins && cat >$filter" <<<'<?php add_filter("edgeperf_settings", fn() => throw new Error("injected fault")); add_filter("option_edgeperf_profile", fn() => throw new Error("injected fault"));'
 else # the plugin's table is gone
     sql "$site" "RENAME TABLE #__edgeperf_store TO #__edgeperf_off"
 fi
@@ -75,7 +75,7 @@ broken() { # <file> <missing|cut> <served|working: the page> <what the log says>
     damage "$1" "$2"
     now_page="$(page)"
     if [[ "$3" == served ]]; then check "$site ${1##*/} $2: the page is served without the plugin" served "$now_page"; else check "$site ${1##*/} $2: the plugin is at work" has "$now_page" edgeperf-preinit; fi
-    if [[ "$site" == wordpress ]]; then
+    if [[ "$site" == wordpress* ]]; then
         check "$site ${1##*/} $2: the plugins screen opens and tells the owner" told "$(owner "${base[$site]}/wp-admin/plugins.php")"
     else
         check "$site ${1##*/} $2: the options screen has the switches" switches "$(owner "$screen")"
@@ -85,7 +85,7 @@ broken() { # <file> <missing|cut> <served|working: the page> <what the log says>
     repair
 }
 broken vendor/autoload.php missing served vendor/autoload.php
-if [[ "$site" == wordpress ]]; then
+if [[ "$site" == wordpress* ]]; then
     broken modules/edgeperf-wordpress/src/Updates.php cut working Updates.php
     broken modules/edgeperf/src/Settings.php cut served Settings.php
     broken modules/edgeperf-wordpress/bootstrap.php cut served bootstrap.php
