@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- WordPress: a report without a body, which another plugin can send from PHP, is refused like any empty report (status 400). It
+  ended in status 500 and an error in the PHP log.
+
+### Changed
+
+- The code is now checked against WordPress's and Joomla's own code, on both Joomla lines, and for functions they have
+  deprecated; it was checked against signatures written by hand. Where Joomla promises less than those signatures did, the
+  code now checks what it gets. Nothing changes on your site.
+
 ## 0.3.1 — 2026-12-30
 
 ### Changed

@@ -107,6 +107,18 @@ tests/e2e/upgrade.sh         # published release → this one → a later one, t
 
 All commands are pinned to CPU cores 0-7 (`taskset`). Speed measurements: see `perf-lab/`.
 
+PHPStan checks the code against the CMSs' own code, and a call to a function they have deprecated fails the check
+(`phpstan/phpstan-deprecation-rules`). Signatures written by hand exist only for YOOtheme Pro, which is proprietary
+(`stubs/yootheme.stub`), and for constants that each site sets itself.
+
+- **WordPress:** `php-stubs/wordpress-stubs`, generated from WordPress's code. Its version is the WordPress version.
+- **Joomla:** `composer analyse` first runs `bin/joomla-source.sh`, which downloads the official packages once (58 MB, refused
+  unless their SHA-256 is the one pinned in the script) and keeps their `libraries/` in `vendor/joomla-cms/` (70 MB).
+  The Joomla code is checked twice: against the newest line (`phpstan.neon`) and against the oldest one supported
+  (`phpstan.joomla5.neon`), so an API that only one of them has is found.
+- **At a release:** `composer require --dev php-stubs/wordpress-stubs:<the WordPress version>`, and the version and checksum of
+  each Joomla line at the top of `bin/joomla-source.sh`, which says where Joomla publishes them.
+
 ## Compatibility notes
 
 - **Page caches (LiteSpeed Cache, FlyingPress, WP Rocket):** detected automatically. When a visit teaches
