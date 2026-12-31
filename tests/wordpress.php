@@ -12,6 +12,7 @@ class WP_Error
 function add_filter(string $hook, callable $callback, int $priority = 10, int $arguments = 1): true
 {
     $GLOBALS['wp_test']['filters'][$hook] = $callback;
+    $GLOBALS['wp_test']['added'][] = [$hook, $callback, $priority, $arguments];
 
     return true;
 }
@@ -19,6 +20,7 @@ function add_filter(string $hook, callable $callback, int $priority = 10, int $a
 function remove_filter(string $hook, callable $callback, int $priority = 10): bool
 {
     unset($GLOBALS['wp_test']['filters'][$hook]);
+    $GLOBALS['wp_test']['removed'][] = [$hook, $callback, $priority];
 
     return true;
 }
@@ -52,6 +54,7 @@ function get_site_transient(string $name): mixed
 function download_url(string $url, int $timeout = 300): string|WP_Error
 {
     $GLOBALS['wp_test']['agent'] = ($GLOBALS['wp_test']['filters']['http_headers_useragent'] ?? static fn(): string => 'default')();
+    $GLOBALS['wp_test']['downloads'][] = [$url, $timeout];
 
     return $GLOBALS['wp_test']['download'];
 }
