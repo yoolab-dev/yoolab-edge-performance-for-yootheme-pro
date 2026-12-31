@@ -30,7 +30,8 @@
         "fix": "taskset -c 0-7 pint",
         "analyse": [
             "bin/joomla-source.sh",
-            "taskset -c 0-7 phpstan analyse --memory-limit=1G"
+            "taskset -c 0-7 phpstan analyse --memory-limit=1G",
+            "taskset -c 0-7 phpstan analyse --memory-limit=1G --configuration=phpstan.joomla5.neon"
         ],
         "test": "taskset -c 0-7 pest --testsuite=Unit",
         "test:js": "taskset -c 0-7 node --test tests/js/*.test.mjs",

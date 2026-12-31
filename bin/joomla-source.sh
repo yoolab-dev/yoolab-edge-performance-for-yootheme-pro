@@ -12,6 +12,7 @@ set -euo pipefail
 
 # line, version, SHA-256
 pins=(
+    "5 5.4.12 4879cf58816eeb9a9018cae4eeb1192b427b212354b1dc6f5b41b9dcd759d471"
     "6 6.2.2 b8987dfdef77427af23f5133670d847411f922fceefac24154a191905fb32283"
 )
 # What is kept of each package. Code that uses a component's classes also needs, for example, administrator/components/com_content.

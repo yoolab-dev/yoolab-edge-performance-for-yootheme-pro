@@ -15,8 +15,8 @@ parameters:
         - build/joomla/src
         - build/joomla/services
         - build/joomla/script.php
-    # The CMSs' real code, read and never run. WordPress: stubs generated from its code, at WordPress's version
-    # (Composer). Joomla: libraries/ of the official package, which bin/joomla-source.sh fetches.
+    # The CMSs' real code, read and never run. WordPress: stubs generated from its code (Composer). Joomla: the
+    # newest line here, the oldest in phpstan.joomla5.neon; bin/joomla-source.sh fetches both.
     scanFiles:
         - vendor/php-stubs/wordpress-stubs/wordpress-stubs.php
         - stubs/wordpress.stub
