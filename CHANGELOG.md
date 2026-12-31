@@ -11,7 +11,7 @@
 - The code is now checked against WordPress's and Joomla's own code, on both Joomla lines, and for functions they have
   deprecated; it was checked against signatures written by hand. Where Joomla promises less than those signatures did, the
   code now checks what it gets. Nothing changes on your site.
-- Development: the unit tests are now tested themselves. `composer mutate` puts 2289 small faults into the core and the
+- Development: the unit tests are now tested themselves. `composer mutate` puts some 2300 small faults into the core and the
   update notice, one at a time, and fails when the tests notice fewer than 91 % of them. Nothing changes on your site.
 - Development: a deprecation or a notice now fails the unit tests on every PHP, not only on the newest one, and the images of
   the test lab get their updates like every other dependency. Nothing changes on your site.

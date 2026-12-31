@@ -33,8 +33,9 @@ raise it when the score has risen by a whole percent.
 |---|---|---|---|---|---|
 | 2026-12-30, first, core only | 2091 | 1538 | 437 | 116 | 73.55 % |
 | 2026-12-31, core and update notice | 2289 | 2095 | 107 | 87 | 91.52 % |
+| 2026-12-31, with the theme's labels and the links not yet drawn | 2310 | 2113 | 107 | 90 | 91.47 % |
 
-"Noticed" includes the mutants that made a test run forever and were stopped (17, then 19).
+"Noticed" includes the mutants that made a test run forever and were stopped (17, then 19 and 19).
 
 ## When the score falls
 

@@ -125,7 +125,7 @@ PHPStan checks the code against the CMSs' own code, and a call to a function the
   runner and the tests of the update notice are the same files in every Yoolab plugin, generated from one source.
 
 **Mutation testing.** `composer mutate` changes the core and the update notice one detail at a time (`>` becomes `>=`, a
-call is removed) and runs the unit tests against each of the 2289 changes. The score is the share the tests noticed: 91 %
+call is removed) and runs the unit tests against each of some 2300 changes. The score is the share the tests noticed: 91 %
 today, and a run below the minimum in `tests/mutation/settings` fails. When it falls, a change came without a test that
 would notice it going wrong; the run names each change that got through. How to read it, and which ones are known to
 stay: [`tests/mutation/README.md`](tests/mutation/README.md). It runs before every push of plugin code, and CI runs
