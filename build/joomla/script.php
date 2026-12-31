@@ -35,7 +35,9 @@ return new class () implements InstallerScriptInterface {
         }
         // Cached pages still link those stylesheets.
         try {
-            Factory::getContainer()->get(CacheControllerFactoryInterface::class)->createCacheController('output', ['defaultgroup' => 'page'])->clean('page');
+            $factory = Factory::getContainer()->get(CacheControllerFactoryInterface::class);
+            $factory instanceof CacheControllerFactoryInterface || throw new UnexpectedValueException('Joomla has no cache controller factory');
+            $factory->createCacheController('output', ['defaultgroup' => 'page'])->clean('page');
         } catch (Throwable $e) { // a cache that cannot be emptied must not keep the plugin installed
             error_log('edgeperf ' . json_encode(['event' => 'failed', 'level' => 'error', 'where' => 'uninstall', 'error' => $e::class, 'message' => $e->getMessage()], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE));
         }

@@ -18,9 +18,9 @@ final class Store
     public function get(string $name): ?string
     {
         $query = $this->db->createQuery()
-            ->select($this->db->quoteName('value'))
-            ->from($this->db->quoteName(self::TABLE))
-            ->where($this->db->quoteName('name') . ' = :name')
+            ->select($this->quote('value'))
+            ->from($this->quote(self::TABLE))
+            ->where($this->quote('name') . ' = :name')
             ->bind(':name', $name);
         $value = $this->db->setQuery($query)->loadResult();
 
@@ -35,15 +35,8 @@ final class Store
 
             return;
         }
-        $query = $this->db->createQuery()
-            ->insert($this->db->quoteName(self::TABLE))
-            ->columns($this->db->quoteName(['name', 'value', 'updated']))
-            ->values(':name, :value, :updated')
-            ->bind(':name', $name)
-            ->bind(':value', $value)
-            ->bind(':updated', $now, ParameterType::INTEGER);
         try {
-            $this->db->setQuery($query)->execute();
+            $this->insert($name, $value, $now);
         } catch (ExecutionFailureException) {
             $this->update($name, $value, $now); // inserted concurrently: last write wins
         }
@@ -52,21 +45,42 @@ final class Store
     public function delete(string $name): void
     {
         $query = $this->db->createQuery()
-            ->delete($this->db->quoteName(self::TABLE))
-            ->where($this->db->quoteName('name') . ' = :name')
+            ->delete($this->quote(self::TABLE))
+            ->where($this->quote('name') . ' = :name')
             ->bind(':name', $name);
+        $this->db->setQuery($query)->execute();
+    }
+
+    /** On its own: bind() takes references, and put() needs its values again after a failed insert. */
+    private function insert(string $name, string $value, int $now): void
+    {
+        $query = $this->db->createQuery()
+            ->insert($this->quote(self::TABLE))
+            ->columns($this->db->quoteName(['name', 'value', 'updated']))
+            ->values(':name, :value, :updated')
+            ->bind(':name', $name)
+            ->bind(':value', $value)
+            ->bind(':updated', $now, ParameterType::INTEGER);
         $this->db->setQuery($query)->execute();
     }
 
     private function update(string $name, string $value, int $now): void
     {
         $query = $this->db->createQuery()
-            ->update($this->db->quoteName(self::TABLE))
-            ->set([$this->db->quoteName('value') . ' = :value', $this->db->quoteName('updated') . ' = :updated'])
-            ->where($this->db->quoteName('name') . ' = :name')
+            ->update($this->quote(self::TABLE))
+            ->set([$this->quote('value') . ' = :value', $this->quote('updated') . ' = :updated'])
+            ->where($this->quote('name') . ' = :name')
             ->bind(':value', $value)
             ->bind(':updated', $now, ParameterType::INTEGER)
             ->bind(':name', $name);
         $this->db->setQuery($query)->execute();
+    }
+
+    /** quoteName() declares "array|string" whatever it is given; one name gives one string. */
+    private function quote(string $name): string
+    {
+        $quoted = $this->db->quoteName($name);
+
+        return is_string($quoted) ? $quoted : throw new \UnexpectedValueException('quoteName() gave no string for ' . $name);
     }
 }

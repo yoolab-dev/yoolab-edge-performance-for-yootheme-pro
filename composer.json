@@ -28,7 +28,10 @@
     "scripts": {
         "lint": "taskset -c 0-7 pint --test",
         "fix": "taskset -c 0-7 pint",
-        "analyse": "taskset -c 0-7 phpstan analyse --memory-limit=1G",
+        "analyse": [
+            "bin/joomla-source.sh",
+            "taskset -c 0-7 phpstan analyse --memory-limit=1G"
+        ],
         "test": "taskset -c 0-7 pest --testsuite=Unit",
         "test:js": "taskset -c 0-7 node --test tests/js/*.test.mjs",
         "types:js": "taskset -c 0-7 npm run --silent types",

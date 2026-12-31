@@ -14,14 +14,18 @@ parameters:
         - build/wordpress/uninstall.php
         - build/joomla/src
         - build/joomla/services
-    stubFiles:
-        - stubs/joomla.stub
-    # WordPress's own code, read and never run: stubs generated from it, at WordPress's version (Composer).
+        - build/joomla/script.php
+    # The CMSs' real code, read and never run. WordPress: stubs generated from its code, at WordPress's version
+    # (Composer). Joomla: libraries/ of the official package, which bin/joomla-source.sh fetches.
     scanFiles:
         - vendor/php-stubs/wordpress-stubs/wordpress-stubs.php
         - stubs/wordpress.stub
         - stubs/joomla.stub
+        - stubs/yootheme.stub
+    scanDirectories:
+        - vendor/joomla-cms/6/libraries
     # Set per site/request; their stub values are placeholders.
     dynamicConstantNames:
         - WP_DEBUG
         - REST_REQUEST
+        - JVERSION

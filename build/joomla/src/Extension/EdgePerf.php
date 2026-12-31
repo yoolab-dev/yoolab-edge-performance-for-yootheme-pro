@@ -15,6 +15,7 @@ use EdgePerf\Joomla\Site;
 use EdgePerf\Joomla\Store;
 use EdgePerf\Log;
 use EdgePerf\Settings;
+use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Cache\CacheControllerFactoryInterface;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Plugin\CMSPlugin;
@@ -22,6 +23,7 @@ use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\CMS\Session\Session;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Database\DatabaseInterface;
+use Joomla\Event\AbstractEvent;
 use Joomla\Event\EventInterface;
 use Joomla\Event\Priority;
 use Joomla\Event\SubscriberInterface;
@@ -37,6 +39,7 @@ final class EdgePerf extends CMSPlugin implements SubscriberInterface
 
     private ?PageCache $cache = null;
 
+    /** @return array<string, string|array{string, int}> */
     public static function getSubscribedEvents(): array
     {
         return [
@@ -59,7 +62,7 @@ final class EdgePerf extends CMSPlugin implements SubscriberInterface
             is_file($autoload) || throw new \RuntimeException('Missing file: vendor/autoload.php');
             $loader = require $autoload;
             // Guard keeps the faults of all other classes in. Joomla itself loads LearnedField, outside of it.
-            foreach ($this->getApplication()->isClient('site') ? [Guard::class] : [Guard::class, LearnedField::class] as $class) {
+            foreach ($this->getApplication()?->isClient('site') ? [Guard::class] : [Guard::class, LearnedField::class] as $class) {
                 class_exists($class) || throw new \RuntimeException('Missing class: ' . $class);
             }
             $this->ready = true;
@@ -74,10 +77,10 @@ final class EdgePerf extends CMSPlugin implements SubscriberInterface
 
     public function onAfterRender(): void
     {
-        if (!$this->ready) {
+        $app = $this->app();
+        if (!$this->ready || $app === null) {
             return;
         }
-        $app = $this->getApplication();
         $input = $app->getInput();
         if (!$app->isClient('site') || !class_exists(Application::class, false)
             || $input->getMethod() !== 'GET' || $input->getCmd('option') === 'com_ajax'
@@ -100,10 +103,10 @@ final class EdgePerf extends CMSPlugin implements SubscriberInterface
     /** Site: the beacon (public, validated, budgeted). Administrator: the options field's reset button. */
     public function onAjax(EventInterface $event): void
     {
-        if (!$this->ready) {
+        $app = $this->app();
+        if (!$this->ready || $app === null) {
             return;
         }
-        $app = $this->getApplication();
         if ($app->isClient('administrator')) {
             $user = $app->getIdentity();
             if ($user === null || !$user->authorise('core.admin') || !Session::checkToken('post')) {
@@ -114,6 +117,8 @@ final class EdgePerf extends CMSPlugin implements SubscriberInterface
                 $app->enqueueMessage('Learned data cleared; pages will be measured again.', 'message');
             }
             $app->redirect(Uri::base() . 'index.php?option=com_plugins&view=plugin&layout=edit&extension_id=' . $this->extensionId());
+
+            return; // redirect() ends the request, but declares "void": an administrator's request is never read as a report
         }
         if ($app->getInput()->getMethod() !== 'POST') {
             $app->setHeader('status', '405', true);
@@ -127,7 +132,8 @@ final class EdgePerf extends CMSPlugin implements SubscriberInterface
     /** Saving this plugin's options changes every page: clear the page cache. */
     public function onExtensionAfterSave(EventInterface $event): void
     {
-        $args = $event->getArguments();
+        // Every event of Joomla is one of these; the interface alone has no getArguments().
+        $args = $event instanceof AbstractEvent ? $event->getArguments() : [];
         $context = $args['context'] ?? $args[0] ?? '';
         $table = $args['subject'] ?? $args[1] ?? null;
         if (!$this->ready || $context !== 'com_plugins.plugin' || !is_object($table) || ($table->element ?? '') !== 'edgeperf') {
@@ -157,16 +163,31 @@ final class EdgePerf extends CMSPlugin implements SubscriberInterface
 
     private function cache(): PageCache
     {
-        return $this->cache ??= new PageCache(
-            $this->store(),
-            Factory::getContainer()->get(CacheControllerFactoryInterface::class),
-            PluginHelper::isEnabled('system', 'cache'),
-        );
+        if ($this->cache === null) {
+            $store = $this->store();
+            // Joomla's container promises nothing about what it returns: checked here and in store().
+            $factory = Factory::getContainer()->get(CacheControllerFactoryInterface::class);
+            $factory instanceof CacheControllerFactoryInterface || throw new \UnexpectedValueException('Joomla has no cache controller factory');
+            $this->cache = new PageCache($store, $factory, PluginHelper::isEnabled('system', 'cache'));
+        }
+
+        return $this->cache;
     }
 
     private function store(): Store
     {
-        return new Store(Factory::getContainer()->get(DatabaseInterface::class));
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+        $db instanceof DatabaseInterface || throw new \UnexpectedValueException('Joomla has no database');
+
+        return new Store($db);
+    }
+
+    /** The application of a web request. The base class promises less: any application, or none. */
+    private function app(): ?CMSApplication
+    {
+        $app = $this->getApplication();
+
+        return $app instanceof CMSApplication ? $app : null;
     }
 
     private function extensionId(): int
