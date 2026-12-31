@@ -16,7 +16,7 @@ sites="${1:-all}"
 [[ "$sites" != all ]] || sites="wordpress joomla joomla54 wordpress-php86 joomla-php85"
 version="${VERSION:-0.0.0-dev}"
 browser="${BROWSER:-chrome}"
-cli="${PLAYWRIGHT_CLI:-$HOME/.claude/node_modules/.bin/playwright-cli}"
+cli="${PLAYWRIGHT_CLI:-playwright-cli}"
 if [[ "$browser" != chrome && -z "${PLAYWRIGHT_CLI:-}" ]]; then
     echo "run: BROWSER=$browser needs PLAYWRIGHT_CLI, or this would test Chrome again" >&2
     exit 2
