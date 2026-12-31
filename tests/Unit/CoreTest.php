@@ -6,6 +6,8 @@ use EdgePerf\BeaconEndpoint;
 use EdgePerf\PendingPurges;
 use EdgePerf\Profile\Recorder;
 use EdgePerf\Stylesheets;
+use EdgePerf\Tests\Doubles\FixedBudget;
+use EdgePerf\Tests\Doubles\MemoryStore;
 
 describe('BeaconEndpoint', function () {
     it('maps reports to HTTP statuses', function () {
