@@ -30,6 +30,7 @@
         "test": "taskset -c 0-7 pest --testsuite=Unit",
         "test:js": "taskset -c 0-7 node --test tests/js/*.test.mjs",
         "types:js": "taskset -c 0-7 npm run --silent types",
+        "mutate": "taskset -c 0-7 tests/mutation/run.sh",
         "check": [
             "@lint",
             "@analyse",
