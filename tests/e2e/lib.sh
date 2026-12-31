@@ -108,6 +108,16 @@ log_since() { # <site> <that line>: what the web server and PHP logged after it.
     echo "FAIL $1: the log does not show the lines written into it" >&2
     return 1
 }
+silent() { # <site> <when> <a line of log_mark> [kinds]: since then PHP reported nothing about this plugin (its files, its name).
+    # Counted: every kind, or only those named. What PHP says about other code is printed as a note. Only the sites on the
+    # newest PHP report everything; the others keep their images' list, without notices and deprecations.
+    local said ours kinds="${4:-Deprecated|Notice|Warning|Fatal error|Parse error|Recoverable fatal error}"
+    said="$(log_since "$1" "$3" | { grep -oE 'PHP (Deprecated|Notice|Warning|Fatal error|Parse error|Recoverable fatal error):.*' || true; } | sed -E 's/, referer: .*//' | sort | uniq -c | sort -rn)"
+    ours="$({ grep -i edgeperf || true; } <<<"$said" | { grep -E "PHP ($kinds):" || true; })"
+    { grep -vi edgeperf || true; } <<<"$said" | sed -E "/^\$/d; s/^ *([0-9]+) /note $1 $2, PHP about other code, \\1 times: /"
+    check "$1 $2: PHP reports nothing about the plugin" [ -z "$ours" ]
+    [[ -z "$ours" ]] || sed -E 's/^ *([0-9]+) /    \1 times: /' <<<"$ours"
+}
 look_at_files() { # <site> <always|usual>: PHP looks at changed files every 2 s; a script that changes them all the time lets it look at every request.
     # Everything else runs with that default, as real sites do: it counts in the load test and in an update.
     # shellcheck disable=SC2016 # sh expands it

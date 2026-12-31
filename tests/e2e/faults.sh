@@ -52,10 +52,12 @@ save() { # Joomla's options, as the form sends them: prints the status
 }
 
 look_at_files "$site" always
+start="$(log_mark "$site")"
 sign_in "$site" "$jar"
 check "$site healthy: the plugin is at work" has "$(page)" edgeperf-preinit
 check "$site healthy: a report is stored" [ "$(report)" = 204 ]
 check "$site healthy: the options screen has the switches" switches "$(owner "$screen")"
+silent "$site" healthy "$start"
 
 since="$(log_mark "$site")"
 if [[ "$site" == wordpress* ]]; then # a fault in our own code path: another plugin's filter throws
@@ -98,4 +100,5 @@ else
 fi
 check "$site complete again: the plugin is at work" has "$(page)" edgeperf-preinit
 check "$site complete again: the options screen has the switches" switches "$(owner "$screen")"
+silent "$site" "through all faults, deprecations" "$start" Deprecated # a damaged file explains a warning, never a deprecation
 finish "$site faults"

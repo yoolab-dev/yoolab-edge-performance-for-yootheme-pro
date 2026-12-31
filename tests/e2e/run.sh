@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Browser suite on the lab's sites, from freshly built zips (on Joomla once more under a Content-Security-Policy that
 # lets only scripts and styles with its nonce run), then the faults (faults.sh): they need no browser, so they run in Chrome's
-# run only. One run at a time: it resets what the sites have learned.
+# run only. PHP must report nothing about the plugin meanwhile; on the two sites with the newest PHP that includes
+# deprecations and notices. One run at a time: it resets what the sites have learned.
 #
 # Usage: [BROWSER=chrome|firefox|webkit] tests/e2e/run.sh [all|"<site> <site>..."]   (several sites: at the same time)
 #   Sites: wordpress joomla joomla54 wordpress-php86 joomla-php85 (all: these five; they cost under a second more than three)
@@ -59,6 +60,7 @@ browse() { # <site> <label>: page.e2e.js, nothing learned before
 
 (cd "$work" && "$cli" -s="$session" open about:blank >/dev/null)
 runs "$site"
+since="$(log_mark "$site")"
 install_zip "$site" "$root/dist/edgeperf-$([[ $site == wordpress* ]] && echo wordpress || echo joomla)-$version.zip"
 path="$(fixtures "$site" | tail -1)"
 browse "$site" "$site"
@@ -70,5 +72,6 @@ if [[ "$site" != wordpress* ]]; then
     browse "$site" "$site under a policy"
     policy "$site" 0
 fi
+silent "$site" "in the browser" "$since"
 if [[ "$browser" == chrome ]]; then "$here/faults.sh" "$site" "$path" || failed=1; fi
 finish "$site"
