@@ -1,3 +1,6 @@
+includes:
+    - vendor/phpstan/phpstan-deprecation-rules/rules.neon
+
 parameters:
     level: 10
     # Lowest supported PHP (the plugin headers say 8.4).
@@ -8,15 +11,21 @@ parameters:
         - modules/edgeperf-wordpress/bootstrap.php
         - modules/edgeperf-joomla/src
         - build/wordpress/edgeperf.php
+        - build/wordpress/uninstall.php
         - build/joomla/src
         - build/joomla/services
-    stubFiles:
-        - stubs/wordpress.stub
-        - stubs/joomla.stub
+        - build/joomla/script.php
+    # The CMSs' real code, read and never run. WordPress: stubs generated from its code (Composer). Joomla: the
+    # newest line here, the oldest in phpstan.joomla5.neon; bin/joomla-source.sh fetches both.
     scanFiles:
+        - vendor/php-stubs/wordpress-stubs/wordpress-stubs.php
         - stubs/wordpress.stub
         - stubs/joomla.stub
+        - stubs/yootheme.stub
+    scanDirectories:
+        - vendor/joomla-cms/6/libraries
     # Set per site/request; their stub values are placeholders.
     dynamicConstantNames:
         - WP_DEBUG
         - REST_REQUEST
+        - JVERSION

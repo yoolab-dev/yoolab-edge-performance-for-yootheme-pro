@@ -1,0 +1,6 @@
+<?php
+// Signatures of the YOOtheme Pro API this plugin uses, written by hand: YOOtheme Pro is proprietary and has no stubs.
+
+namespace YOOtheme;
+
+class Application {}

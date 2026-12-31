@@ -13,6 +13,8 @@ describe('BeaconEndpoint', function () {
         $ok = json_encode(['v' => 1, 'path' => '/', 'vc' => 'm', 'lcp' => 'a.webp']);
         expect(BeaconEndpoint::handle(str_repeat(' ', 5000), $recorder, 0)['status'])->toBe(413);
         expect(BeaconEndpoint::handle('{"v":2}', $recorder, 0))->toMatchArray(['status' => 400]);
+        // What the WordPress adapter passes for a request without a body.
+        expect(BeaconEndpoint::handle('', $recorder, 0))->toMatchArray(['status' => 400, 'result' => null]);
         $stored = BeaconEndpoint::handle((string) $ok, $recorder, 0);
         expect([$stored['status'], $stored['result']?->purgePath])->toBe([204, '/']);
         expect(BeaconEndpoint::handle((string) $ok, $recorder, 1)['status'])->toBe(429);
