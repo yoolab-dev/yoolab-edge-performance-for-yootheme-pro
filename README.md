@@ -35,9 +35,10 @@ Three switches are **off by default**; measure before enabling them:
 ## Requirements
 
 YOOtheme Pro 5.0.60 or newer (5.0.x) as the active theme: older versions have a known remote code
-execution hole (CVE-2026-154967) in YOOtheme itself; WordPress 7.2+ or Joomla 6.2.2+; PHP 8.4+, MySQL/MariaDB
-on Joomla. Without YOOtheme Pro the plugin is inert. Each release needs the CMS version that was the latest when it came
-out; a site on an older CMS keeps the plugin it has and gets no updates until the CMS is updated.
+execution hole (CVE-2026-154967) in YOOtheme itself; WordPress 7.2+, or Joomla 5.4.12+ on Joomla 5 and 6.2.2+ on Joomla 6;
+PHP 8.4+, MySQL/MariaDB on Joomla. Without YOOtheme Pro the plugin is inert. Each release needs the latest WordPress, or the
+latest patch of a Joomla line that Joomla still maintains, on the day it came out; a site on an older CMS keeps the plugin it
+has and gets no updates until the CMS is updated.
 
 ## Updates
 
@@ -95,12 +96,13 @@ users only, CSRF token checked).
 ## Development
 
 ```bash
-composer install && npm ci   # npm: only the type checker, nothing of it is shipped
+composer install && npm ci   # npm: the type checker and axe-core for the browser tests, nothing of it is shipped
 composer check        # Pint, PHPStan level 10, TypeScript check of the scripts, Pest and node tests
 composer mutate              # do the unit tests notice a wrong core? About two minutes, see below
 bin/build.sh all 0.0.0-dev   # dist/: both zips, their update files, SBOMs and SHA256SUMS
-tests/e2e/lab/setup.sh       # WordPress and Joomla with YOOtheme Pro (needs its zips)
-tests/e2e/run.sh             # a page's life in a browser, then injected faults
+tests/e2e/lab/setup.sh       # WordPress, Joomla 6 and 5.4 with YOOtheme Pro (needs its zips); two more on the newest PHP
+tests/e2e/run.sh             # a page's life in a browser, the keyboard and axe-core without and with the plugin, then
+                             # injected faults; PHP must report nothing about the plugin
 tests/e2e/caches.sh          # LiteSpeed Cache and Joomla's page cache: learning, deactivating, deleting
 tests/e2e/network.sh         # WordPress network: deactivating and deleting reach every site
 tests/e2e/upgrade.sh         # published release → this one → a later one, through each CMS's updater
