@@ -13,13 +13,8 @@ self="$(readlink -f "${BASH_SOURCE[0]}")"
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "$self")/lib.sh"
 
-if [[ "${1:-}" == switch ]]; then # <site> <0|1>
-    if [[ "$2" == wordpress ]]; then
-        wp plugin "$([[ $3 == 1 ]] && echo activate || echo deactivate)" edgeperf >/dev/null
-    else
-        sql "$2" "UPDATE #__extensions SET enabled = $3 WHERE element = 'edgeperf' AND folder = 'system'"
-        compose exec -T "$2" rm -rf {,administrator/}cache/{com_plugins,_system}
-    fi
+if [[ "${1:-}" == switch ]]; then # <site> <0|1>: how the load test script turns the plugin off and on
+    plugin "$2" "$([[ $3 == 1 ]] && echo on || echo off)"
     sleep 3
     exit
 fi
@@ -27,8 +22,15 @@ fi
 site="${1:?wordpress, joomla or joomla54}"
 shift
 [[ -x "${STRESS:-}" ]] || { echo "stress: set STRESS to the load test script" >&2; exit 2; }
+installed() {
+    if [[ "$site" == wordpress* ]]; then wp plugin is-installed edgeperf; else
+        [[ "$(sql "$site" "SELECT COUNT(*) FROM #__extensions WHERE element = 'edgeperf' AND folder = 'system'")" == 1 ]]
+    fi
+}
+# The upgrade test and the network test end without the plugin: say so, instead of stopping without a word.
+installed || { echo "stress: the plugin is not installed on $site, run tests/e2e/run.sh $site first" >&2; exit 2; }
 work="$(mktemp -d)"
-trap '"$self" switch "$site" 1; forget "$site"; rm -rf "${work:?}"' EXIT
+trap '"$self" switch "$site" 1 || true; forget "$site" || true; rm -rf "${work:?}"' EXIT
 "$self" switch "$site" 1
 forget "$site"
 page="${base[$site]}$(fixtures "$site" | tail -1)"

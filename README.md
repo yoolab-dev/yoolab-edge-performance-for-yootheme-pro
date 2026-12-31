@@ -97,7 +97,8 @@ users only, CSRF token checked).
 
 ```bash
 composer install && npm ci   # npm: the type checker and axe-core for the browser tests, nothing of it is shipped
-composer check        # Pint, PHPStan level 10, TypeScript check of the scripts, Pest and node tests
+composer check        # Pint, PHPStan level 10, TypeScript check of the scripts, Pest and node tests;
+                             # a deprecation or a notice fails the unit tests, on every PHP
 composer mutate              # do the unit tests notice a wrong core? About two minutes, see below
 bin/build.sh all 0.0.0-dev   # dist/: both zips, their update files, SBOMs and SHA256SUMS
 tests/e2e/lab/setup.sh       # WordPress, Joomla 6 and 5.4 with YOOtheme Pro (needs its zips); two more on the newest PHP
@@ -120,14 +121,15 @@ PHPStan checks the code against the CMSs' own code, and a call to a function the
   The Joomla code is checked twice: against the newest line (`phpstan.neon`) and against the oldest one supported
   (`phpstan.joomla5.neon`), so an API that only one of them has is found.
 - **At a release:** `composer require --dev php-stubs/wordpress-stubs:<the WordPress version>`, and the version and checksum of
-  each Joomla line at the top of `bin/joomla-source.sh`, which says where Joomla publishes them.
+  each Joomla line at the top of `bin/joomla-source.sh`, which says where Joomla publishes them. That script, the mutation
+  runner and the tests of the update notice are the same files in every Yoolab plugin, generated from one source.
 
 **Mutation testing.** `composer mutate` changes the core and the update notice one detail at a time (`>` becomes `>=`, a
 call is removed) and runs the unit tests against each of the 2289 changes. The score is the share the tests noticed: 91 %
-today, and a run below the minimum in `tests/mutation/run.sh` fails. When it falls, a change came without a test that
+today, and a run below the minimum in `tests/mutation/settings` fails. When it falls, a change came without a test that
 would notice it going wrong; the run names each change that got through. How to read it, and which ones are known to
-stay: [`tests/mutation/README.md`](tests/mutation/README.md). Run it before a push that changes `modules/edgeperf/src`;
-CI runs it in its own job.
+stay: [`tests/mutation/README.md`](tests/mutation/README.md). It runs before every push of plugin code, and CI runs
+it in its own job.
 
 ## Compatibility notes
 

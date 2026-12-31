@@ -21,13 +21,13 @@ network and no privileges: a mutant is this plugin with a fault put in, and befo
 the repo. CI installs pcov itself (job *Mutation tests*) and needs no container.
 
 Mutated: `modules/edgeperf/src` (the core) and `modules/edgeperf-wordpress/src/Updates.php` (the update notice). The
-adapters are tested in browsers (`tests/e2e/`), not here. A new path goes into `paths` in `run.sh` **and** into
+adapters are tested in browsers (`tests/e2e/`), not here. A new path goes into `paths` in `settings` **and** into
 `<source>` in `phpunit.xml`; without the second, every mutant in it counts as not covered.
 
 ## The number
 
-`min` in `run.sh` is the lowest score a run may have; below it the command fails. It only moves up: raise it when the
-score has risen by a whole percent.
+`min` in `settings` (beside `run.sh`) is the lowest score a run may have; below it the command fails. It only moves up:
+raise it when the score has risen by a whole percent.
 
 | Run | Mutants | Noticed | Survived | Not covered | Score |
 |---|---|---|---|---|---|
