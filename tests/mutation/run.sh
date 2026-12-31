@@ -26,7 +26,7 @@ cd "$root"
 paths=modules/edgeperf/src,modules/edgeperf-wordpress/src/Updates.php
 
 # The lowest score a run may have, in percent. It only moves up: raise it when the score rises.
-min=73
+min=91
 
 if php -r 'exit(extension_loaded("pcov") ? 0 : 1);' 2>/dev/null; then
     # Never add --processes: Pest passes it on to the run of every mutant, PHPUnit refuses the unknown option, and

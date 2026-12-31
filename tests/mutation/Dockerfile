@@ -21,7 +21,7 @@ RUN set -eux; \
     php -r 'exit(extension_loaded("pcov") && phpversion("pcov") === getenv("PCOV_VERSION") ? 0 : 1);'
 
 WORKDIR /app
-# Not root. run.sh starts the container as the calling user, so files written to the mounted repo stay theirs.
+# Not root. run.sh starts the container as the calling user anyway, on a copy of the repo that it mounts read-only.
 USER www-data
 # The base starts Apache and copies WordPress: neither belongs here.
 ENTRYPOINT []
