@@ -4,18 +4,23 @@
 #   WordPress  the real LiteSpeed Cache on OpenLiteSpeed: deactivate as an administrator does, then delete
 #   Joomla     its own page cache, on a site in two languages: a report on a page of each; then uninstall
 #
-# Usage: [VERSION=0.3.0] tests/e2e/caches.sh [wordpress|joomla|all]
+# Usage: [VERSION=0.3.0] tests/e2e/caches.sh [wordpress|joomla|joomla54|all]   (all: at the same time)
 # VERSION tests the zips of that version already in dist/ instead of building 0.0.0-dev.
 set -euo pipefail
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 sites="${1:-all}"
-[[ "$sites" != all ]] || sites="wordpress joomla"
+[[ "$sites" != all ]] || sites="wordpress joomla joomla54"
 version="${VERSION:-0.0.0-dev}"
+[[ -n "${VERSION:-}" ]] || "$root/bin/build.sh" all "$version" >/dev/null
+if [[ "$sites" == *" "* ]]; then
+    # shellcheck disable=SC2086 # one word per site
+    VERSION="$version" side_by_side "$here/caches.sh" $sites
+    exit
+fi
+site="$sites"
 work="$(mktemp -d)"
 via=() # OpenLiteSpeed answers for WordPress's own address
-
-[[ -n "${VERSION:-}" ]] || "$root/bin/build.sh" all "$version" >/dev/null
 
 # shellcheck disable=SC2329 # called by the trap
 undo() { # what the checks changed on the sites
@@ -23,7 +28,7 @@ undo() { # what the checks changed on the sites
         wp plugin deactivate litespeed-cache >/dev/null || true
         compose --profile litespeed stop litespeed >/dev/null 2>&1 || true
     fi
-    [[ " $sites " != *" joomla "* ]] || two_languages joomla 0 || true
+    [[ "$site" == wordpress ]] || two_languages "$site" 0 || true
     rm -rf "${work:?}"
 }
 trap undo EXIT
@@ -105,13 +110,10 @@ joomla() { # <site>
     check "$1 uninstalled: the page has its stylesheet ($(stylesheet "$1" "$page"))" styled "$1" "$page"
 }
 
-for site in $sites; do
-    via=()
-    install_zip "$site" "$root/dist/edgeperf-$([[ $site == wordpress ]] && echo wordpress || echo joomla)-$version.zip"
-    path="$(fixtures "$site" | tail -1)"
-    url="${base[$site]}$path"
-    forget "$site"
-    sleep 3 # OPcache
-    if [[ "$site" == wordpress ]]; then wordpress; else joomla "$site"; fi
-done
-finish
+install_zip "$site" "$root/dist/edgeperf-$([[ $site == wordpress ]] && echo wordpress || echo joomla)-$version.zip"
+path="$(fixtures "$site" | tail -1)"
+url="${base[$site]}$path"
+forget "$site"
+sleep 3 # OPcache
+if [[ "$site" == wordpress ]]; then wordpress; else joomla "$site"; fi
+finish "$site caches"

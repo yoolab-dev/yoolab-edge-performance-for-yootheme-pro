@@ -25,7 +25,11 @@ final class PreinitLayout
         // Every slide is display:none until one gets .uk-active; the LCP image is often a slide.
         . '.uk-slideshow-items:not(:has(>.uk-active))>:first-child{display:block}'
         // A [uk-cover] child of an un-initialised sticky section otherwise covers the whole viewport.
-        . '[uk-sticky]:not(.uk-sticky):has(>[uk-cover]){position:relative}';
+        . '[uk-sticky]:not(.uk-sticky):has(>[uk-cover]){position:relative}'
+        // A link that holds only an icon UIkit draws (a slideshow's arrows, the menu button) has no icon, no name and no
+        // size until then. Hidden, neither the Tab key nor a screen reader reaches it, and nothing moves. Two rules: a
+        // browser that does not know :has() drops the whole rule it stands in, and so only the menu button's.
+        . '[uk-slidenav-previous]:not(.uk-icon),[uk-slidenav-next]:not(.uk-icon){visibility:hidden}:has(>[uk-navbar-toggle-icon]:only-child:not(.uk-icon)){visibility:hidden}';
 
     /** YOOtheme's mobile/desktop header switch (@m). */
     public const BREAKPOINT_PX = 960;

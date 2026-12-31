@@ -14,7 +14,7 @@ final class BeaconEndpoint
     /** Larger bodies are rejected before parsing; a report is ~150 bytes, ~2 KB with 16 font faces. */
     public const MAX_BODY = 4096;
 
-    /** @return array{status: int, result: ?RecordResult, error: ?string} */
+    /** @return array{status: 204|400|413|429, result: ?RecordResult, error: ?string} */
     public static function handle(string $body, Recorder $recorder, int $now): array
     {
         if (strlen($body) > self::MAX_BODY) {

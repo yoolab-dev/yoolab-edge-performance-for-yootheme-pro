@@ -6,10 +6,10 @@ use EdgePerf\Optimizer;
 use EdgePerf\Profile\BeaconReport;
 use EdgePerf\Profile\InvalidReport;
 use EdgePerf\Profile\Profile;
-use EdgePerf\Profile\ProfileStore;
 use EdgePerf\Profile\Recorder;
-use EdgePerf\Profile\WriteBudget;
 use EdgePerf\Settings;
+use EdgePerf\Tests\Doubles\FixedBudget;
+use EdgePerf\Tests\Doubles\MemoryStore;
 
 describe('BeaconReport', function () {
     it('accepts a valid report', function () {
@@ -113,35 +113,6 @@ describe('Profile', function () {
     });
 });
 
-final class MemoryStore implements ProfileStore
-{
-    public int $saves = 0;
-
-    /** @var array<string, mixed> */
-    public array $data = [];
-
-    public function load(): Profile
-    {
-        return Profile::fromArray($this->data);
-    }
-
-    public function save(Profile $profile): void
-    {
-        $this->saves++;
-        $this->data = $profile->toArray();
-    }
-}
-
-final class FixedBudget implements WriteBudget
-{
-    public function __construct(private int $left) {}
-
-    public function take(): bool
-    {
-        return $this->left-- > 0;
-    }
-}
-
 describe('Recorder', function () {
     it('stores valid reports, skips unchanged ones and stops at the budget', function () {
         $store = new MemoryStore();
@@ -206,7 +177,7 @@ describe('Optimizer', function () {
         $html = $page('<div uk-height-viewport="offset-top: true;"></div>');
         $o = new Optimizer(new Settings(), $profile(['m' => 86]), '/b');
         $out = $o->process($html, '/', 0);
-        expect($out)->not->toContain('<script defer')->not->toContain('edgeperf-preinit');
+        expect($out)->not->toContain('<script defer')->not->toContain('edgeperf-preinit')->not->toContain('edgeperf-theme-labels');
         expect($o->report['defer_blocked'])->toBe('header offset not learned yet');
         expect($out)->toContain('data-needs="lcp:m lcp:d font:d off:m off:d"');
 
@@ -228,8 +199,8 @@ describe('Optimizer', function () {
         $html = $page('<div id="tm-main">' . $slides . '<script id="edgeperf-mine">x()</script><style id="edgeperf-mine"></style></div>');
         $out = (new Optimizer(new Settings(holdSlideshow: true), $profile(), '/b', nonce: 'aB+/="<'))->process($html, '/', 0);
         preg_match_all('/<(?:script|style) id="([^"]+)" nonce="aB\+\/=&quot;&lt;"/', $out, $m);
-        expect($m[1])->toBe(['edgeperf-preinit', 'edgeperf-hold-slideshow', 'edgeperf-beacon'])
-            ->and(substr_count($out, 'nonce='))->toBe(3);
+        expect($m[1])->toBe(['edgeperf-preinit', 'edgeperf-theme-labels', 'edgeperf-hold-slideshow', 'edgeperf-beacon'])
+            ->and(substr_count($out, 'nonce='))->toBe(4);
         expect((new Optimizer(new Settings(holdSlideshow: true), $profile(), '/b'))->process($html, '/', 0))->not->toContain('nonce=');
     });
 

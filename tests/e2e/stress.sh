@@ -6,29 +6,31 @@
 #      counts those as failed; of its results only PHP errors and memory count here. Instead: every page view must succeed,
 #      a measurement gets 204 or 429 and nothing else, no more than the limit is stored, and the stored profile stays small.
 #
-# Usage: STRESS=<path of the load test script> tests/e2e/stress.sh <wordpress|joomla> [more options for it]
+# Usage: STRESS=<path of the load test script> tests/e2e/stress.sh <wordpress|joomla|joomla54> [more options for it]
 # The script gets --container, --off, --on and --url or --targets; it runs vegeta and compares errors, times, memory.
 set -euo pipefail
 self="$(readlink -f "${BASH_SOURCE[0]}")"
 # shellcheck source=tests/e2e/lib.sh
 source "$(dirname "$self")/lib.sh"
 
-if [[ "${1:-}" == switch ]]; then # <site> <0|1>
-    if [[ "$2" == wordpress ]]; then
-        wp plugin "$([[ $3 == 1 ]] && echo activate || echo deactivate)" edgeperf >/dev/null
-    else
-        sql "$2" "UPDATE #__extensions SET enabled = $3 WHERE element = 'edgeperf' AND folder = 'system'"
-        compose exec -T "$2" rm -rf {,administrator/}cache/{com_plugins,_system}
-    fi
+if [[ "${1:-}" == switch ]]; then # <site> <0|1>: how the load test script turns the plugin off and on
+    plugin "$2" "$([[ $3 == 1 ]] && echo on || echo off)"
     sleep 3
     exit
 fi
 
-site="${1:?wordpress or joomla}"
+site="${1:?wordpress, joomla or joomla54}"
 shift
 [[ -x "${STRESS:-}" ]] || { echo "stress: set STRESS to the load test script" >&2; exit 2; }
+installed() {
+    if [[ "$site" == wordpress* ]]; then wp plugin is-installed edgeperf; else
+        [[ "$(sql "$site" "SELECT COUNT(*) FROM #__extensions WHERE element = 'edgeperf' AND folder = 'system'")" == 1 ]]
+    fi
+}
+# The upgrade test and the network test end without the plugin: say so, instead of stopping without a word.
+installed || { echo "stress: the plugin is not installed on $site, run tests/e2e/run.sh $site first" >&2; exit 2; }
 work="$(mktemp -d)"
-trap '"$self" switch "$site" 1; forget "$site"; rm -rf "${work:?}"' EXIT
+trap '"$self" switch "$site" 1 || true; forget "$site" || true; rm -rf "${work:?}"' EXIT
 "$self" switch "$site" 1
 forget "$site"
 page="${base[$site]}$(fixtures "$site" | tail -1)"
@@ -63,4 +65,4 @@ size="$(profile "$site" | wc -c)"
 echo "stored profile: $size bytes"
 check "measurements reached the plugin" [ "$size" -gt 100 ]
 check "the stored profile stays small" [ "$size" -lt 262144 ]
-finish
+finish "$site load"

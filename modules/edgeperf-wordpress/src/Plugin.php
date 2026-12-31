@@ -93,7 +93,8 @@ final class Plugin
 
     private function record(\WP_REST_Request $request): \WP_REST_Response
     {
-        $out = BeaconEndpoint::handle($request->get_body(), new Recorder($this->store, new TransientBudget()), time());
+        // No body at all (null) when another plugin calls the route from PHP: an empty report, which is refused.
+        $out = BeaconEndpoint::handle($request->get_body() ?? '', new Recorder($this->store, new TransientBudget()), time());
         $result = $out['result'];
         if ($result?->purgeAll) {
             $this->cache->purgeAll();

@@ -35,9 +35,10 @@ Three switches are **off by default**; measure before enabling them:
 ## Requirements
 
 YOOtheme Pro 5.0.60 or newer (5.0.x) as the active theme: older versions have a known remote code
-execution hole (CVE-2026-154967) in YOOtheme itself; WordPress 7.2+ or Joomla 6.2.2+; PHP 8.4+, MySQL/MariaDB
-on Joomla. Without YOOtheme Pro the plugin is inert. Each release needs the CMS version that was the latest when it came
-out; a site on an older CMS keeps the plugin it has and gets no updates until the CMS is updated.
+execution hole (CVE-2026-154967) in YOOtheme itself; WordPress 7.2+, or Joomla 5.4.12+ on Joomla 5 and 6.2.2+ on Joomla 6;
+PHP 8.4+, MySQL/MariaDB on Joomla. Without YOOtheme Pro the plugin is inert. Each release needs the latest WordPress, or the
+latest patch of a Joomla line that Joomla still maintains, on the day it came out; a site on an older CMS keeps the plugin it
+has and gets no updates until the CMS is updated.
 
 ## Updates
 
@@ -95,17 +96,40 @@ users only, CSRF token checked).
 ## Development
 
 ```bash
-composer install && npm ci   # npm: only the type checker, nothing of it is shipped
-composer check        # Pint, PHPStan level 10, TypeScript check of the scripts, Pest and node tests
+composer install && npm ci   # npm: the type checker and axe-core for the browser tests, nothing of it is shipped
+composer check        # Pint, PHPStan level 10, TypeScript check of the scripts, Pest and node tests;
+                             # a deprecation or a notice fails the unit tests, on every PHP
+composer mutate              # do the unit tests notice a wrong core? About two minutes, see below
 bin/build.sh all 0.0.0-dev   # dist/: both zips, their update files, SBOMs and SHA256SUMS
-tests/e2e/lab/setup.sh       # WordPress and Joomla with YOOtheme Pro (needs its zips)
-tests/e2e/run.sh             # a page's life in a browser, then injected faults
+tests/e2e/lab/setup.sh       # WordPress, Joomla 6 and 5.4 with YOOtheme Pro (needs its zips); two more on the newest PHP
+tests/e2e/run.sh             # a page's life in a browser, the keyboard and axe-core without and with the plugin, then
+                             # injected faults; PHP must report nothing about the plugin
 tests/e2e/caches.sh          # LiteSpeed Cache and Joomla's page cache: learning, deactivating, deleting
 tests/e2e/network.sh         # WordPress network: deactivating and deleting reach every site
 tests/e2e/upgrade.sh         # published release → this one → a later one, through each CMS's updater
 ```
 
 All commands are pinned to CPU cores 0-7 (`taskset`). Speed measurements: see `perf-lab/`.
+
+PHPStan checks the code against the CMSs' own code, and a call to a function they have deprecated fails the check
+(`phpstan/phpstan-deprecation-rules`). Signatures written by hand exist only for YOOtheme Pro, which is proprietary
+(`stubs/yootheme.stub`), and for constants that each site sets itself.
+
+- **WordPress:** `php-stubs/wordpress-stubs`, generated from WordPress's code. Its version is the WordPress version.
+- **Joomla:** `composer analyse` first runs `bin/joomla-source.sh`, which downloads the official packages once (58 MB, refused
+  unless their SHA-256 is the one pinned in the script) and keeps their `libraries/` in `vendor/joomla-cms/` (70 MB).
+  The Joomla code is checked twice: against the newest line (`phpstan.neon`) and against the oldest one supported
+  (`phpstan.joomla5.neon`), so an API that only one of them has is found.
+- **At a release:** `composer require --dev php-stubs/wordpress-stubs:<the WordPress version>`, and the version and checksum of
+  each Joomla line at the top of `bin/joomla-source.sh`, which says where Joomla publishes them. That script, the mutation
+  runner and the tests of the update notice are the same files in every Yoolab plugin, generated from one source.
+
+**Mutation testing.** `composer mutate` changes the core and the update notice one detail at a time (`>` becomes `>=`, a
+call is removed) and runs the unit tests against each of some 2300 changes. The score is the share the tests noticed: 91 %
+today, and a run below the minimum in `tests/mutation/settings` fails. When it falls, a change came without a test that
+would notice it going wrong; the run names each change that got through. How to read it, and which ones are known to
+stay: [`tests/mutation/README.md`](tests/mutation/README.md). It runs before every push of plugin code, and CI runs
+it in its own job.
 
 ## Compatibility notes
 
@@ -125,7 +149,7 @@ All commands are pinned to CPU cores 0-7 (`taskset`). Speed measurements: see `p
   `data-no-lazy="1"` (LiteSpeed, WP Rocket).
 - **FlyingPress** has no API for exclusions: add the keyword `edgeperf` to *Delay JavaScript* exclusions
   and the LCP image file names (shown on the settings screen) to lazy-load exclusions.
-- Other optimisers that defer or delay JS: exclude `uikit*.js`, `theme.js`, `#edgeperf-beacon` and
+- Other optimisers that defer or delay JS: exclude `uikit*.js`, `theme.js`, `#edgeperf-theme-labels`, `#edgeperf-beacon` and
   `#edgeperf-hold-slideshow`.
 
 ## License

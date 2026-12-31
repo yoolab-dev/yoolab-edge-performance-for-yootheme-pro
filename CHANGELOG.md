@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.3.2 — 2026-12-31
+
+### Changed
+
+- **Joomla 5.4.12 is accepted again.** The minimum is now the latest patch of every line that Joomla still maintains: today
+  5.4.12 on Joomla 5 and 6.2.2 on Joomla 6. WordPress stays at 7.2. Version 0.3.1 asked for Joomla 6.2.2 and so left every
+  Joomla 5 site without updates. A site below the minimum of its line keeps the plugin it has and gets no more updates, security
+  fixes included, until it updates Joomla; the installer says which version the site runs and which one it needs.
+- The code is now checked against WordPress's and Joomla's own code, on both Joomla lines, and for functions they have
+  deprecated; it was checked against signatures written by hand. Where Joomla promises less than those signatures did, the
+  code now checks what it gets. Nothing changes on your site.
+- Development: the unit tests are now tested themselves. `composer mutate` puts some 2300 small faults into the core and the
+  update notice, one at a time, and fails when the tests notice fewer than 91 % of them. Nothing changes on your site.
+- Development: a deprecation or a notice now fails the unit tests on every PHP, not only on the newest one, and the images of
+  the test lab get their updates like every other dependency. Nothing changes on your site.
+
+### Fixed
+
+- **The largest image of a page could load late when it was also a link to its own file** (a lightbox, a download link). The
+  plugin took the link for the image, so the image itself got `loading="lazy"`. The image now gets the priority hint, and only
+  the images after it load lazily.
+- WordPress: a report without a body, which another plugin can send from PHP, is refused like any empty report (status 400). It
+  ended in status 500 and an error in the PHP log.
+- **A screen reader could name a slideshow's arrows, the menu button and other controls in English on a site in another
+  language.** YOOtheme gives UIkit the site's words for them when UIkit starts. With the scripts deferred, UIkit sometimes
+  started first, always so when the theme's script arrived late, and kept its own English names. The names are now the
+  theme's, however the scripts arrive.
+- **The Tab key stopped on links that were not there yet**: a slideshow's arrows and the menu button, in the moment before
+  UIkit draws their icon. Nothing showed where the focus was, and a screen reader read a link without a name. Until they are
+  drawn, these links are now out of reach of the keyboard and of screen readers. Nothing moves on the page.
+
 ## 0.3.1 — 2026-12-30
 
 ### Changed

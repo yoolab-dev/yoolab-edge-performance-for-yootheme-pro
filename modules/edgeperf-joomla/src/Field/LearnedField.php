@@ -34,9 +34,14 @@ final class LearnedField extends FormField
 
     private function table(): string
     {
-        $container = Factory::getContainer();
-        $store = new Store($container->get(DatabaseInterface::class));
-        $p = (new Site($store, new PageCache($store, $container->get(CacheControllerFactoryInterface::class), false)))->profile();
+        // Joomla's container promises nothing about what it returns: checked here.
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+        $factory = Factory::getContainer()->get(CacheControllerFactoryInterface::class);
+        if (!$db instanceof DatabaseInterface || !$factory instanceof CacheControllerFactoryInterface) {
+            throw new \UnexpectedValueException('Joomla has no database or no cache controller factory');
+        }
+        $store = new Store($db);
+        $p = (new Site($store, new PageCache($store, $factory, false)))->profile();
 
         $rows = '';
         foreach (BeaconReport::VIEWPORTS as $vc) {
