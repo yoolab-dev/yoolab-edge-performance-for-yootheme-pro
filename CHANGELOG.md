@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Changed
+
+- Development: the unit tests are now tested themselves. `composer mutate` puts 2289 small faults into the core and the
+  update notice, one at a time, and fails when the tests notice fewer than 91 % of them. Nothing changes on your site.
+
 ### Fixed
 
 - **The largest image of a page could load late when it was also a link to its own file** (a lightbox, a download link). The

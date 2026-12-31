@@ -97,6 +97,7 @@ users only, CSRF token checked).
 ```bash
 composer install && npm ci   # npm: only the type checker, nothing of it is shipped
 composer check        # Pint, PHPStan level 10, TypeScript check of the scripts, Pest and node tests
+composer mutate              # do the unit tests notice a wrong core? About two minutes, see below
 bin/build.sh all 0.0.0-dev   # dist/: both zips, their update files, SBOMs and SHA256SUMS
 tests/e2e/lab/setup.sh       # WordPress and Joomla with YOOtheme Pro (needs its zips)
 tests/e2e/run.sh             # a page's life in a browser, then injected faults
@@ -106,6 +107,13 @@ tests/e2e/upgrade.sh         # published release → this one → a later one, t
 ```
 
 All commands are pinned to CPU cores 0-7 (`taskset`). Speed measurements: see `perf-lab/`.
+
+**Mutation testing.** `composer mutate` changes the core and the update notice one detail at a time (`>` becomes `>=`, a
+call is removed) and runs the unit tests against each of the 2289 changes. The score is the share the tests noticed: 91 %
+today, and a run below the minimum in `tests/mutation/run.sh` fails. When it falls, a change came without a test that
+would notice it going wrong; the run names each change that got through. How to read it, and which ones are known to
+stay: [`tests/mutation/README.md`](tests/mutation/README.md). Run it before a push that changes `modules/edgeperf/src`;
+CI runs it in its own job.
 
 ## Compatibility notes
 
