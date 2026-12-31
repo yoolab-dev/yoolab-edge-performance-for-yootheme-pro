@@ -35,9 +35,10 @@ Three switches are **off by default**; measure before enabling them:
 ## Requirements
 
 YOOtheme Pro 5.0.60 or newer (5.0.x) as the active theme: older versions have a known remote code
-execution hole (CVE-2026-154967) in YOOtheme itself; WordPress 7.2+ or Joomla 6.2.2+; PHP 8.4+, MySQL/MariaDB
-on Joomla. Without YOOtheme Pro the plugin is inert. Each release needs the CMS version that was the latest when it came
-out; a site on an older CMS keeps the plugin it has and gets no updates until the CMS is updated.
+execution hole (CVE-2026-154967) in YOOtheme itself; WordPress 7.2+, or Joomla 5.4.12+ on Joomla 5 and 6.2.2+ on Joomla 6;
+PHP 8.4+, MySQL/MariaDB on Joomla. Without YOOtheme Pro the plugin is inert. Each release needs the latest WordPress, or the
+latest patch of a Joomla line that Joomla still maintains, on the day it came out; a site on an older CMS keeps the plugin it
+has and gets no updates until the CMS is updated.
 
 ## Updates
 

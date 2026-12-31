@@ -43,16 +43,17 @@ return new class () implements InstallerScriptInterface {
         return true;
     }
 
+    /**
+     * The latest patch of every line that Joomla still maintains, on the day of the release: each site is held to the
+     * minimum of its own line. The update file names the same lines (bin/build.sh, <targetplatform>).
+     */
+    public const JOOMLA = [5 => '5.4.12', 6 => '6.2.2'];
+
     public function preflight(string $type, InstallerAdapter $adapter): bool
     {
         // Joomla ignores minimum versions in the install manifest; this is the only guard for a zip installed by hand. On an
         // older PHP or Joomla the plugin's code would break every request.
-        $old = match (true) {
-            $type === 'uninstall' => null,
-            PHP_VERSION_ID < 80400 => 'PHP 8.4 or newer (this site runs ' . PHP_VERSION . ')',
-            version_compare(JVERSION, '6.2.2', '<') => 'Joomla 6.2.2 or newer (this site runs ' . JVERSION . ')',
-            default => null,
-        };
+        $old = $type === 'uninstall' ? null : $this->lacks(JVERSION, PHP_VERSION);
         if ($old === null) {
             return true;
         }
@@ -63,6 +64,24 @@ return new class () implements InstallerScriptInterface {
         );
 
         return false;
+    }
+
+    /**
+     * What a site on these versions lacks, or null. A Joomla line older than the listed ones needs the oldest of them. A
+     * newer line (7) is let in: this is a minimum, the update file is what limits the lines, and a refusal here would lock
+     * the plugin out on the day that line comes out.
+     */
+    public function lacks(string $joomla, string $php): ?string
+    {
+        $line = (int) $joomla;
+        $oldest = min(array_keys(self::JOOMLA));
+        $minimum = self::JOOMLA[$line] ?? ($line < $oldest ? self::JOOMLA[$oldest] : null);
+
+        return match (true) {
+            version_compare($php, '8.4', '<') => 'PHP 8.4 or newer (this site runs ' . $php . ')',
+            $minimum !== null && version_compare($joomla, $minimum, '<') => 'Joomla ' . $minimum . ' or newer (this site runs ' . $joomla . ')',
+            default => null,
+        };
     }
 
     public function postflight(string $type, InstallerAdapter $adapter): bool

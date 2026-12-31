@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Joomla 5.4.12 is accepted again.** The minimum is now the latest patch of every line that Joomla still maintains: today
+  5.4.12 on Joomla 5 and 6.2.2 on Joomla 6. WordPress stays at 7.2. Version 0.3.1 asked for Joomla 6.2.2 and so left every
+  Joomla 5 site without updates. A site below the minimum of its line keeps the plugin it has and gets no more updates, security
+  fixes included, until it updates Joomla; the installer says which version the site runs and which one it needs.
+
 ## 0.3.1 — 2026-12-30
 
 ### Changed
