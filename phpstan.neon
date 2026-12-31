@@ -1,3 +1,6 @@
+includes:
+    - vendor/phpstan/phpstan-deprecation-rules/rules.neon
+
 parameters:
     level: 10
     # Lowest supported PHP (the plugin headers say 8.4).
@@ -8,12 +11,14 @@ parameters:
         - modules/edgeperf-wordpress/bootstrap.php
         - modules/edgeperf-joomla/src
         - build/wordpress/edgeperf.php
+        - build/wordpress/uninstall.php
         - build/joomla/src
         - build/joomla/services
     stubFiles:
-        - stubs/wordpress.stub
         - stubs/joomla.stub
+    # WordPress's own code, read and never run: stubs generated from it, at WordPress's version (Composer).
     scanFiles:
+        - vendor/php-stubs/wordpress-stubs/wordpress-stubs.php
         - stubs/wordpress.stub
         - stubs/joomla.stub
     # Set per site/request; their stub values are placeholders.
