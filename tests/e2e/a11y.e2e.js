@@ -2,16 +2,19 @@
 // add nothing to what axe finds and must leave the walk with the Tab key as it is. run.sh runs this twice on the same page:
 // with the plugin off (MODE without: the measure; what is wrong there is the theme's or the content's, and is only told),
 // then with it on (MODE with: compared with that measure, and looked at once more before the deferred scripts ran).
+// UIkit names its elements (aria-label) with the labels the theme gives it: those must be the same ones with the plugin on.
 // run.sh fills SITE, URL, WANTED, MODE and what the first run saw; axe-core is the file axe.min.js beside the runner.
 async main => {
   const site = 'SITE', url = 'URL', mode = 'MODE', before = BEFORE_JSON;
   const ours = '[id^="edgeperf-"], [data-edgeperf]'; // on the page only while the plugin works
   const held = /\/(uikit[^/]*|theme|custom)\.js/; // the scripts the plugin defers: kept back, the page is as a visitor has it before they ran
-  // Known, told in every run and not counted, for links that hold only an icon UIkit draws (a slideshow's previous and next,
-  // the button of the mobile menu). Until UIkit ran they are empty (no icon, no name, no size), yet Tab reaches them. And
-  // when the theme's script comes after UIkit's, their name is UIkit's own English one, not the theme's. Take an element
-  // out of this list when the plugin has dealt with it.
-  const known = '[uk-slidenav-previous], [uk-slidenav-next], :has(> [uk-navbar-toggle-icon])';
+  const late = /\/theme\.js/; // the theme's script: one at a time, it is let through 300 ms after the script before it ran, when UIkit has started without it
+  // Known defects: a selector for their elements. What is wrong with those is told in every run and not counted.
+  // None today: `:not(*)` matches nothing. Take an element out of the list when the plugin has dealt with it.
+  const known = ':not(*)';
+  // The theme hands UIkit its labels in window.yootheme.theme.i18n (YOOtheme Pro 5.0.60: an internal, and where the plugin
+  // reads them too). Here each one gets this mark, so that in any language a label of the theme never reads like UIkit's own.
+  const mark = ' (theme)';
   const sizes = { desktop: { width: 1280, height: 800 }, mobile: { width: 390, height: 800 } };
   const results = [], notes = [], seen = {};
   const check = (name, pass, detail = '') => results.push({ name: `${site} ${name}`, pass: !!pass, detail: pass ? '' : JSON.stringify(detail) });
@@ -28,6 +31,11 @@ async main => {
   async function open(viewport, keep) {
     const context = await browser.newContext({ viewport });
     await context.addInitScript({ path: 'axe.min.js' });
+    await context.addInitScript(mark => {
+      let theme;
+      const marked = data => { for (const labels of Object.values(data?.i18n ?? {})) for (const key in labels) if (typeof labels[key] === 'string') labels[key] += mark; return data; };
+      window.yootheme = { get theme() { return theme; }, set theme(data) { theme = marked(data); } };
+    }, mark);
     const page = await context.newPage();
     const errors = [], kept = [];
     let through = !keep;
@@ -36,7 +44,9 @@ async main => {
     const release = async slowly => {
       through = !slowly;
       for (let ran = 0; kept.length; ran++) {
-        await kept.shift().continue().catch(() => {});
+        const route = kept.shift();
+        if (slowly && late.test(route.request().url())) await page.waitForTimeout(300);
+        await route.continue().catch(() => {});
         if (slowly) {
           await until(page, 3000, ([source, n]) => [...document.scripts].filter(s => new RegExp(source).test(s.src) && s.dataset.e2eRan).length > n, [held.source, ran]);
           await page.evaluate(() => new Promise(done => { requestAnimationFrame(() => requestAnimationFrame(done)); setTimeout(done, 100); }));
@@ -114,6 +124,11 @@ async main => {
       }))),
     };
   }, known);
+  // Every label on the page, in its order: the ones UIkit gave, from the theme or its own, and the ones written in the HTML.
+  const labels = page => page.evaluate(() => [...document.querySelectorAll('[aria-label]')].map(el => `${el.localName}: ${el.getAttribute('aria-label')}`));
+  const alike = (now, was) => JSON.stringify(now) === JSON.stringify(was);
+  const apart = (now, was) => now.length === was.length && now.every(l => was.includes(l)) ? { 'another order, without the plugin': was, 'with it': now }
+    : { 'only without the plugin': was.filter(l => !now.includes(l)), 'only with it': now.filter(l => !was.includes(l)) };
   const added = (now, was) => now.filter(v => !was.some(w => w.rule === v.rule && w.at === v.at));
   const told = list => list.map(v => `${v.rule} (${v.impact}): ${v.html}`);
 
@@ -141,6 +156,8 @@ async main => {
         check(`${name}: the focus shows on each element`, hidden.every(s => s.known), hidden.filter(s => !s.known).map(what));
         check(`${name}: Tab reaches only what the finished page lets the keyboard reach`, stops.every(s => stays[s.n]), stops.filter(s => !stays[s.n]).map(what));
         check(`${name}: nothing more for axe than without the plugin`, more.every(v => v.known), told(more.filter(v => !v.known)));
+        const named = await labels(page);
+        check(`with the plugin, ${size}, its deferred scripts released together: every label is the one of the page without the plugin`, alike(named, was.labels), apart(named, was.labels));
         if (hidden.some(s => s.known) || more.some(v => v.known)) {
           const empty = hidden.filter(s => s.known).map(what).join(', ') || 'none';
           const rules = [...new Set(more.filter(v => v.known).map(v => `${v.rule} (${v.impact})`))].join(', ') || 'nothing';
@@ -159,6 +176,7 @@ async main => {
     const marks = await page.evaluate(selector => document.querySelectorAll(selector).length, ours);
     const { stops, end } = await walk(page);
     const found = await audit(page);
+    const named = await labels(page);
     check(`${name}: the page ${mode === 'with' ? 'carries the plugin\'s work' : 'carries nothing of the plugin'}`, mode === 'with' ? marks > 0 : marks === 0, marks);
     check(`${name}: axe looked at the page`, found.rules > 0, found.rules);
     check(`${name}: the walk with Tab has an end, nothing holds the focus`, end === '' && stops.length > 0, end || 'no element takes the focus');
@@ -172,13 +190,16 @@ async main => {
       check(`${name}: Tab reaches the same elements in the same order as without the plugin`, same, { without: was.stops.map(what), with: stops.map(what) });
       check(`${name}: the focus shows on each element as without the plugin`, other.length === 0, other.map(s => `${what(s)}: ${look(s)}`));
       check(`${name}: nothing more for axe than without the plugin`, added(found.violations, was.violations).length === 0, told(added(found.violations, was.violations)));
+      check(`${name}: every label is the one of the page without the plugin, though the theme's script came 300 ms after UIkit's`, alike(named, was.labels), apart(named, was.labels));
       if (renamed.length) notes.push(`${name}: known, named by UIkit and not by the theme when the theme's script comes after UIkit's: ${renamed.map(s => `${what(s)} (without the plugin: "${was.stops[stops.indexOf(s)].name}")`).join(', ')}`);
     } else {
       const rules = {};
       for (const v of found.violations) rules[v.rule] = { ...v, times: (rules[v.rule]?.times ?? 0) + 1 };
       for (const v of Object.values(rules)) notes.push(`${name}: axe, ${v.rule} (${v.impact}), ${v.times} times: ${v.help}`);
       for (const s of stops.filter(s => !s.shown)) notes.push(`${name}: the focus does not show on ${what(s)}`);
-      seen[size] = { stops: stops.map(({ tag, name, href, ring, shown }) => ({ tag, name, href, ring, shown })), violations: found.violations.map(({ rule, at }) => ({ rule, at })) };
+      // The fix for late labels reads that internal: when YOOtheme moves it, this fails first, and the plugin must follow.
+      check(`${name}: the theme's labels reach UIkit from window.yootheme.theme.i18n, where the plugin reads them`, named.some(l => l.endsWith(mark)), named);
+      seen[size] = { stops: stops.map(({ tag, name, href, ring, shown }) => ({ tag, name, href, ring, shown })), violations: found.violations.map(({ rule, at }) => ({ rule, at })), labels: named };
     }
     await context.close();
   }
