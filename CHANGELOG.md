@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **The largest image of a page could load late when it was also a link to its own file** (a lightbox, a download link). The
+  plugin took the link for the image, so the image itself got `loading="lazy"`. The image now gets the priority hint, and only
+  the images after it load lazily.
+
 ## 0.3.1 — 2026-12-30
 
 ### Changed

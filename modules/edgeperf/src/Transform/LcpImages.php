@@ -76,6 +76,9 @@ final class LcpImages
             if (str_contains(substr($tag, 1), '<')) {
                 continue; // the match was in text, not inside a tag
             }
+            if (preg_match('/^<(?:a|area|link)\b/i', $tag) && preg_match('/\shref\s*=\s*(?:"[^"]*|\'[^\']*|[^\s"\'>]*)$/i', substr($html, $start, $at - $start))) {
+                continue; // a link to the file paints nothing: the image is another element (lightbox, download, preload)
+            }
             if (preg_match('/^<source\b/i', $tag)) {
                 $img = stripos($html, '<img', $end);
                 $close = stripos($html, '</picture>', $end);
