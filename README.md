@@ -97,7 +97,8 @@ users only, CSRF token checked).
 
 ```bash
 composer install && npm ci   # npm: the type checker and axe-core for the browser tests, nothing of it is shipped
-composer check        # Pint, PHPStan level 10, TypeScript check of the scripts, Pest and node tests
+composer check        # Pint, PHPStan level 10, TypeScript check of the scripts, Pest and node tests;
+                             # a deprecation or a notice fails the unit tests, on every PHP
 composer mutate              # do the unit tests notice a wrong core? About two minutes, see below
 bin/build.sh all 0.0.0-dev   # dist/: both zips, their update files, SBOMs and SHA256SUMS
 tests/e2e/lab/setup.sh       # WordPress, Joomla 6 and 5.4 with YOOtheme Pro (needs its zips); two more on the newest PHP
