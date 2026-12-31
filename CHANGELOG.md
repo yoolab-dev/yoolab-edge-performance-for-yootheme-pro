@@ -170,7 +170,7 @@ some files did more damage. Installing the plugin again repairs all of these cas
 - **Minimum YOOtheme Pro is now 5.0.60**, the first 5.0.x without CVE-2026-154967 (remote code execution in
   YOOtheme itself). It is a declared requirement: the plugin does not refuse to run on older versions.
 - **Requires PHP 8.3 or newer** (was 8.1). PHP 8.1 is out of support and 8.2 ends on 2026-12-31. WordPress refuses to activate the plugin on older PHP (`Requires PHP`); on Joomla the installer now refuses to install or update it there.
-- **Author:** Lucas C.S. (https://github.com/lucascouts) in the WordPress plugin header and the
+- **Author:** now stated in the WordPress plugin header and the
   Joomla manifest, which showed no author before.
 
 ## 0.1.2 — 2026-12-11
