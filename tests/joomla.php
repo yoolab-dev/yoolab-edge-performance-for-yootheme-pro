@@ -24,6 +24,40 @@ namespace Joomla\CMS\Installer {
     }
 }
 
+namespace Joomla\CMS {
+    /** The application: it collects the installer's messages and the language files it asks for. */
+    class Factory
+    {
+        /** @var list<array{string, string}> */
+        public static array $messages = [];
+
+        /** @var list<array{string, string}> */
+        public static array $loaded = [];
+
+        public static function getApplication(): object
+        {
+            return new class {
+                public function enqueueMessage(string $message, string $type = 'message'): void
+                {
+                    Factory::$messages[] = [$message, $type];
+                }
+
+                public function getLanguage(): object
+                {
+                    return new class {
+                        public function load(string $extension, string $base): bool
+                        {
+                            Factory::$loaded[] = [$extension, $base];
+
+                            return true;
+                        }
+                    };
+                }
+            };
+        }
+    }
+}
+
 namespace Joomla\CMS\Language {
     /** Joomla's translator in English: it reads the package's own file, as Joomla does before it calls the installer script. */
     class Text

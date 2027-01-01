@@ -54,11 +54,16 @@ return new class () implements InstallerScriptInterface {
 
     public function preflight(string $type, InstallerAdapter $adapter): bool
     {
-        // The texts are in language/<tag>/*.sys.ini; Joomla loads the package's own before it calls this.
+        if ($type === 'uninstall') {
+            return true;
+        }
+
+        // Joomla's console looks for these texts beside the package's folder, not in it, and would show their keys.
+        Factory::getApplication()->getLanguage()->load('plg_system_edgeperf.sys', __DIR__);
+
         // Joomla ignores minimum versions in the install manifest; this is the only guard for a zip installed by hand. On an
         // older PHP or Joomla the plugin's code would break every request.
         $old = match (true) {
-            $type === 'uninstall' => null,
             PHP_VERSION_ID < 80400 => Text::sprintf('PLG_SYSTEM_EDGEPERF_NEEDS_VERSION', 'PHP', '8.4', PHP_VERSION),
             default => $this->lacks(JVERSION),
         };
