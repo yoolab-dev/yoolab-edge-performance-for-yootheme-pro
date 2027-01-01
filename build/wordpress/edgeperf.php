@@ -9,6 +9,7 @@
  * License: MIT
  * License URI: https://opensource.org/license/mit
  * Text Domain: edgeperf
+ * Domain Path: /languages
  * Requires at least: 7.2
  * Requires PHP: 8.4
  * Update URI: https://github.com/yoolab-dev/yoolab-edge-performance-for-yootheme-pro
@@ -23,11 +24,20 @@ $edgeperf_failed = static function (\Throwable $e): void {
     error_log('edgeperf ' . json_encode(['event' => 'failed', 'level' => 'error', 'where' => 'boot', 'error' => $e::class, 'message' => $e->getMessage(), 'at' => basename($e->getFile()) . ':' . $e->getLine()], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE));
     $told || add_action('admin_notices', static function () {
         if (current_user_can('activate_plugins')) {
-            echo '<div class="notice notice-error"><p>' . esc_html('Yoolab Edge Performance could not start, so pages may be served without it. The PHP error log has the reason; installing the plugin again usually repairs it.') . '</p></div>';
+            echo '<div class="notice notice-error"><p>' . esc_html__('Yoolab Edge Performance could not start, so pages may be served without it. The PHP error log has the reason; installing the plugin again usually repairs it.', 'edgeperf') . '</p></div>';
         }
     });
     $told = true;
 };
+
+// WordPress reads the .mo file of the exact language only: German (formal), Mexican Spanish and the like get ours.
+add_filter('load_textdomain_mofile', static function ($file, $domain) {
+    if ($domain !== 'edgeperf' || !is_string($file) || is_file($file) || preg_match('/-(de|es|pt)_\w+\.mo$/D', $file, $language) !== 1) {
+        return $file;
+    }
+
+    return __DIR__ . '/languages/edgeperf-' . ['de' => 'de_DE', 'es' => 'es_ES', 'pt' => 'pt_BR'][$language[1]] . '.mo';
+}, 10, 2);
 
 // First and on its own, so a release that breaks can still be replaced from the dashboard. Not in a WordPress.org build.
 try {

@@ -11,6 +11,7 @@ use Joomla\CMS\Cache\CacheControllerFactoryInterface;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Installer\InstallerAdapter;
 use Joomla\CMS\Installer\InstallerScriptInterface;
+use Joomla\CMS\Language\Text;
 
 return new class () implements InstallerScriptInterface {
     public function install(InstallerAdapter $adapter): bool
@@ -53,11 +54,12 @@ return new class () implements InstallerScriptInterface {
 
     public function preflight(string $type, InstallerAdapter $adapter): bool
     {
+        // The texts are in language/<tag>/*.sys.ini; Joomla loads the package's own before it calls this.
         // Joomla ignores minimum versions in the install manifest; this is the only guard for a zip installed by hand. On an
         // older PHP or Joomla the plugin's code would break every request.
         $old = match (true) {
             $type === 'uninstall' => null,
-            PHP_VERSION_ID < 80400 => 'PHP 8.4 or newer (this site runs ' . PHP_VERSION . ')',
+            PHP_VERSION_ID < 80400 => Text::sprintf('PLG_SYSTEM_EDGEPERF_NEEDS_VERSION', 'PHP', '8.4', PHP_VERSION),
             default => $this->lacks(JVERSION),
         };
         if ($old === null) {
@@ -65,7 +67,7 @@ return new class () implements InstallerScriptInterface {
         }
 
         Factory::getApplication()->enqueueMessage(
-            htmlspecialchars('Yoolab Edge Performance for YOOtheme Pro needs ' . $old . '. Nothing was installed.', ENT_QUOTES, 'UTF-8'),
+            htmlspecialchars(Text::sprintf('PLG_SYSTEM_EDGEPERF_NEEDS', $old), ENT_QUOTES, 'UTF-8'),
             'error',
         );
 
@@ -83,7 +85,7 @@ return new class () implements InstallerScriptInterface {
         $oldest = min(array_keys(self::JOOMLA));
         $minimum = self::JOOMLA[$line] ?? ($line < $oldest ? self::JOOMLA[$oldest] : null);
 
-        return $minimum !== null && version_compare($joomla, $minimum, '<') ? 'Joomla ' . $minimum . ' or newer (this site runs ' . $joomla . ')' : null;
+        return $minimum !== null && version_compare($joomla, $minimum, '<') ? Text::sprintf('PLG_SYSTEM_EDGEPERF_NEEDS_VERSION', 'Joomla', $minimum, $joomla) : null;
     }
 
     public function postflight(string $type, InstallerAdapter $adapter): bool
