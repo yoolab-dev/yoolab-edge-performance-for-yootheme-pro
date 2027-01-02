@@ -1,0 +1,33 @@
+# Yoolab Edge Performance for YOOtheme Pro: the texts that only WordPress shows. The others are in modules/edgeperf/languages/.
+msgid ""
+msgstr ""
+"Project-Id-Version: Yoolab Edge Performance for YOOtheme Pro\n"
+"PO-Revision-Date: 2027-01-01 00:00+0000\n"
+"Last-Translator: Yoolab <hello@yoolab.dev>\n"
+"Language-Team: Yoolab <hello@yoolab.dev>\n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n > 1;\n"
+
+#. Description of the plugin
+#: edgeperf.php
+msgid "Deferred UIkit without layout shift, and LCP-aware image loading learned from real visits, for YOOtheme Pro."
+msgstr "UIkit adiado sem saltos no layout e imagens carregadas conforme o LCP (a maior imagem da tela inicial), aprendido com visitas reais, para o YOOtheme Pro."
+
+#: edgeperf.php
+msgid "Yoolab Edge Performance could not start, so pages may be served without it. The PHP error log has the reason; installing the plugin again usually repairs it."
+msgstr "O Yoolab Edge Performance não pôde ser iniciado, por isso as páginas podem ser entregues sem ele. O motivo está no log de erros do PHP; instalar o plugin novamente costuma resolver."
+
+#: modules/edgeperf-wordpress/src/Admin.php
+msgid "The plugin stores nothing that identifies a visitor: no cookie, no IP address, no browser name. It does use the browser's session storage and send a measurement to this site, so you may want to mention it. With \"Learn from visits\" off, neither happens."
+msgstr "O plugin não armazena nada que identifique um visitante: nenhum cookie, nenhum endereço IP, nenhum nome de navegador. Ele usa o armazenamento de sessão do navegador e envia uma medição a este site, por isso talvez você queira mencioná-lo. Com “Aprender com as visitas” desativado, nada disso acontece."
+
+#: modules/edgeperf-wordpress/src/Admin.php
+msgid "Suggested text:"
+msgstr "Texto sugerido:"
+
+#: modules/edgeperf-wordpress/src/Admin.php
+msgid "To show pages faster, this site measures how a page is displayed: which image is the largest, how tall the header is and how wide the fonts are. Your browser sends this to our own site, with the address of the page (without anything after a question mark) and whether the window is narrow or wide. It is stored without anything that identifies you and is used only to prepare the pages. Your browser notes which pages it has measured, so that it does not measure them twice, and forgets it when you close the tab."
+msgstr "Para mostrar as páginas mais rápido, este site mede como uma página é exibida: qual é a maior imagem, qual é a altura do cabeçalho e qual é a largura das fontes. Seu navegador envia esses dados ao nosso próprio site, com o endereço da página (sem nada do que vem depois de um ponto de interrogação) e a informação de que a janela é estreita ou larga. Eles são armazenados sem nada que identifique você e são usados apenas para preparar as páginas. Seu navegador anota quais páginas já mediu, para não medi-las duas vezes, e esquece isso quando você fecha a aba."

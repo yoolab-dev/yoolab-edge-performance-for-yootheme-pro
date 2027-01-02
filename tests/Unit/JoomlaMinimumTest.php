@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use Joomla\CMS\Factory;
 use Joomla\CMS\Installer\InstallerAdapter;
 
 require_once dirname(__DIR__) . '/joomla.php';
 
 /** Which sites the Joomla installer lets in, and which the update file reaches: the two must name the same lines. */
 beforeEach(function () {
+    Factory::$messages = Factory::$loaded = [];
     $this->script = require dirname(__DIR__, 2) . '/build/joomla/script.php';
     preg_match('/<targetplatform name="joomla" version="([^"]+)"/', (string) file_get_contents(dirname(__DIR__, 2) . '/bin/build.sh'), $feed);
     // Joomla's own test: the pattern must match the start of the site's version (Updater\Adapter\ExtensionAdapter).
@@ -25,6 +27,12 @@ it('refuses a site below the minimum of its own line, and says what it runs and 
     ['6.2.1', '6.2.2'], ['6.2.2-rc1', '6.2.2'], ['6.1.4', '6.2.2'], ['6.0.0', '6.2.2'],
     'a line that Joomla dropped' => ['4.4.14', '5.4.12'],
 ]);
+
+it('installs nothing on a refused site, and says why with the texts of the package itself: the console of Joomla looks beside it and would show their keys', function () {
+    expect($this->script->preflight('install', new InstallerAdapter()))->toBeFalse()
+        ->and(Factory::$messages)->toBe([['Yoolab Edge Performance for YOOtheme Pro needs Joomla 5.4.12 or newer (this site runs ' . JVERSION . '). Nothing was installed.', 'error']])
+        ->and(Factory::$loaded)->toBe([['plg_system_edgeperf.sys', dirname(__DIR__, 2) . '/build/joomla']]);
+});
 
 it('never stands in the way of an uninstall', function () {
     expect($this->script->lacks(JVERSION))->not->toBeNull(); // this site would be refused

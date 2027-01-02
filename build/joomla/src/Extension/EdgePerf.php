@@ -15,6 +15,7 @@ use EdgePerf\Joomla\Site;
 use EdgePerf\Joomla\Store;
 use EdgePerf\Log;
 use EdgePerf\Settings;
+use EdgePerf\Texts;
 use Joomla\CMS\Application\CMSApplication;
 use Joomla\CMS\Cache\CacheControllerFactoryInterface;
 use Joomla\CMS\Factory;
@@ -110,11 +111,11 @@ final class EdgePerf extends CMSPlugin implements SubscriberInterface
         if ($app->isClient('administrator')) {
             $user = $app->getIdentity();
             if ($user === null || !$user->authorise('core.admin') || !Session::checkToken('post')) {
-                throw new \RuntimeException('Not allowed.', 403);
+                throw new \RuntimeException(self::text($app, 'Not allowed.'), 403);
             }
             if ($app->getInput()->post->getCmd('edgeperf_action') === 'reset') {
                 $this->site()->reset();
-                $app->enqueueMessage('Learned data cleared; pages will be measured again.', 'message');
+                $app->enqueueMessage(self::text($app, 'Learned data cleared; pages will be measured again.'), 'message');
             }
             $app->redirect(Uri::base() . 'index.php?option=com_plugins&view=plugin&layout=edit&extension_id=' . $this->extensionId());
 
@@ -188,6 +189,12 @@ final class EdgePerf extends CMSPlugin implements SubscriberInterface
         $app = $this->getApplication();
 
         return $app instanceof CMSApplication ? $app : null;
+    }
+
+    /** In the administrator's language. A damaged language file costs the translation, not the answer. */
+    private static function text(CMSApplication $app, string $english): string
+    {
+        return Guard::run('text', static fn(): string => new Texts($app->getLanguage()?->getTag() ?? '')->get($english), $english);
     }
 
     private function extensionId(): int

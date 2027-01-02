@@ -1,0 +1,33 @@
+# Yoolab Edge Performance for YOOtheme Pro: the texts that only WordPress shows. The others are in modules/edgeperf/languages/.
+msgid ""
+msgstr ""
+"Project-Id-Version: Yoolab Edge Performance for YOOtheme Pro\n"
+"PO-Revision-Date: 2027-01-01 00:00+0000\n"
+"Last-Translator: Yoolab <hello@yoolab.dev>\n"
+"Language-Team: Yoolab <hello@yoolab.dev>\n"
+"Language: de_DE\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+#. Description of the plugin
+#: edgeperf.php
+msgid "Deferred UIkit without layout shift, and LCP-aware image loading learned from real visits, for YOOtheme Pro."
+msgstr "UIkit verzögert geladen, ohne dass das Layout springt, und Bilder nach LCP geladen (größtes Bild zuerst), gelernt aus echten Besuchen, für YOOtheme Pro."
+
+#: edgeperf.php
+msgid "Yoolab Edge Performance could not start, so pages may be served without it. The PHP error log has the reason; installing the plugin again usually repairs it."
+msgstr "Yoolab Edge Performance konnte nicht starten, daher werden Seiten möglicherweise ohne das Plugin ausgeliefert. Der Grund steht im PHP-Fehlerprotokoll; eine erneute Installation des Plugins behebt das Problem meist."
+
+#: modules/edgeperf-wordpress/src/Admin.php
+msgid "The plugin stores nothing that identifies a visitor: no cookie, no IP address, no browser name. It does use the browser's session storage and send a measurement to this site, so you may want to mention it. With \"Learn from visits\" off, neither happens."
+msgstr "Das Plugin speichert nichts, was einen Besucher identifiziert: kein Cookie, keine IP-Adresse, keinen Browsernamen. Es nutzt jedoch den Sitzungsspeicher des Browsers und sendet eine Messung an diese Website; vielleicht möchten Sie das erwähnen. Ist „Aus Besuchen lernen“ ausgeschaltet, geschieht beides nicht."
+
+#: modules/edgeperf-wordpress/src/Admin.php
+msgid "Suggested text:"
+msgstr "Textvorschlag:"
+
+#: modules/edgeperf-wordpress/src/Admin.php
+msgid "To show pages faster, this site measures how a page is displayed: which image is the largest, how tall the header is and how wide the fonts are. Your browser sends this to our own site, with the address of the page (without anything after a question mark) and whether the window is narrow or wide. It is stored without anything that identifies you and is used only to prepare the pages. Your browser notes which pages it has measured, so that it does not measure them twice, and forgets it when you close the tab."
+msgstr "Um Seiten schneller anzuzeigen, misst diese Website, wie eine Seite dargestellt wird: welches Bild das größte ist, wie hoch der Header ist und wie breit die Schriften sind. Ihr Browser sendet dies an unsere eigene Website, zusammen mit der Adresse der Seite (ohne alles, was nach einem Fragezeichen steht) und der Angabe, ob das Fenster schmal oder breit ist. Es wird ohne etwas gespeichert, das Sie identifiziert, und nur zur Vorbereitung der Seiten verwendet. Ihr Browser merkt sich, welche Seiten er gemessen hat, damit er sie nicht zweimal misst, und vergisst es, wenn Sie den Tab schließen."

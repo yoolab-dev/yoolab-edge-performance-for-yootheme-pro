@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **The administration in Brazilian Portuguese, Spanish and German.** *Settings → Edge Performance* on WordPress, the plugin's
+  options on Joomla, the plugin's messages, the suggested text for the privacy policy and the installer's messages now follow
+  the administrator's language. Other kinds of Portuguese, Spanish and German use the same texts where the plugin reads them
+  itself; every other language stays in English, and so does the log. Visitors' pages do not change and read no language file.
+
+### Changed
+
+- The column *Path* of the learned pages is now called *Page path*.
+
 ## 0.3.2 — 2026-12-31
 
 ### Changed
